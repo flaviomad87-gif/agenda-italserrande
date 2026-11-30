@@ -530,3 +530,4 @@ Durante l'ascolto il pulsante pulsa in arancione (icona `MicOff`), il testo inte
 - Pulsante Assistente mostra "$ ?" giallo se il credito non è impostato.
 - 27/11 (iteration 68): catalogo segnaletica sostituito con i 6 cartelli reali dell'utente (inciampo, schiacciamento mani e piedi, attenzione alle mani,
   scivolamento e caduta, elettrico, vietato salire; tapparella: mani + elettrico). Rimosse le pagine di cartelli da stampare (li stampa lui). Icone ridimensionate dentro i triangoli.
+- 27/11: logo b/n (doc-logo.jpg) sulla targhetta CE; valori lunghi troncati con '...'; tel. ufficio in targhetta. Pulsante 'Paga / ricarica su Anthropic' nel riquadro credito.

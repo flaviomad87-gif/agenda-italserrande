@@ -1,0 +1,32 @@
+{
+  "summary": "Frontend-only test of the B/W logo on the Targhetta CE, on the public URL with account testuser+yr1777994990. Downloaded 6 PDFs to /tmp/iter70 via Playwright: StampaVuoto avvolgibile single 'targhetta' (Dir. 2006/42 and Reg. UE 2023/1230 regimes) and full documentation (19 pages), plus from a TEST_ pratica (saved, so it has a public_token and QR) the single targhetta, the full documentation (21 pages) and the targhetta again after reopening. Checked with pymupdf (iter70_targhetta_check.py) and visually on PNGs. PASS: every targhetta page has exactly 2 targhetta logos (36x55pt, the doc-logo.jpg image, 390x599px) plus the page-header logo. The header reads exactly 'Via Castino 29 - 00166 Roma (RM) - Tel. 06-6240259' (2 per page). WITHOUT QR: logo top-right (x303-339, y+8..y+63), header line shortened to end at x293, so 10pt clear of the logo; no overlap with text; the CE mark sits well below (56pt gap) and stays inside the box (max x 340 vs box edge 351). WITH QR: logo at x299-335 between the values and the QR, 22pt gap to the QR, 18.7pt from the 'Tipo' value, about 11pt above the CE mark; it never touches the QR or the 'Inquadra per assistenza' text. Full-PDF regression OK: 'Pagina X di N' correct on all pages, targhetta is the last page in both. 0 console errors, 0 page errors. The TEST_ pratica was deleted through the UI (toast 'Pratica eliminata'; 0 rows remaining). ISSUE FOUND: a long 'Modello' value (70 chars) overflows its 150pt column, because p.value only shrinks the font down to 5.5pt and then draws it anyway. With QR it runs to x319 and is printed ON TOP of the logo ('modello lungo' over the drawing). This is reproducible with realistic long descriptions.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "praticaPdf.js targhetta() - value column (QR mode)", "issue": "Long values (e.g. Modello 'Serranda avvolgibile motorizzata a stecche cieche zincate modello lungo') exceed maxW=150 even at the 5.5pt minimum font size and overlap the new logo at x+248. Without QR, the same text would run toward the box edge. Fix: truncate with an ellipsis, or wrap to 2 lines (doc.splitTextToSize) when the text is still wider than maxW at the minimum size, or cap it at x+230.", "selector": "pratica-pdf-targhetta", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Targhetta CE with QR", "issues": [
+        "Header hline still runs x+12 to x+w-12 (63 to 469pt). It passes under the QR (357-467) and leaves a 2pt stub sticking out to the right of the QR (visible in z_pratica_logo_qr.png). It should end before the QR, e.g. x+w-130 / about x+296. This existed before, but now that the logo has its own shortened line in no-QR mode, it is inconsistent.",
+        "doc-logo.jpg has a thin light-grey vertical line along its right edge (scan artifact). It is visible next to each targhetta logo and in the page-header logo. On a thermal printer it may print as a faint line, so consider cropping the image by a few px."
+      ]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/iter70_targhetta_check.py"],
+  "action_items": [
+    "Prevent overflow of long targhetta values (Modello/Norma) into the logo: truncate or wrap when the text is wider than maxW at the minimum font size",
+    "In QR mode end the targhetta header line before the QR (it currently runs under it and sticks out 2pt on the right)",
+    "Optional: crop the grey right-edge line out of public/doc-logo.jpg"
+  ],
+  "critical_code_review_comments": [
+    "pen.value(): the while loop stops at 5.5pt but never enforces maxW, so any caller with long user text can overflow. This is a generic risk across all PDFs, not only the targhetta.",
+    "Logo coordinates are hard-coded (x+248 / x+w-48). They are fine for the current w=430/300, but they would break silently if the box size changes. Consider deriving them from w and the QR position."
+  ],
+  "updated_files": ["/app/backend/tests/iter70_targhetta_check.py (new)"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "90% (all requested checks pass with normal data; one overlap with a long Modello value)"},
+  "seed_data_creation": "One TEST_iter70 Targhetta Logo pratica was created and then deleted through the UI. No other data was touched.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Login: testuser+yr1777994990@italserrande.test / TestPassword123!. Steps: /documenti, then stampa-vuoto-toggle, then select stampa-vuoto-tipo/documento ('targhetta'), then stampa-vuoto-scarica (expect_download). For a pratica: documenti-add, then fill documento-input-cliente/indirizzo/modello, then pratica-pdf-targhetta (this auto-saves, so it gets a public_token and the QR). Clean up with documenti-search, the row, pratica-delete, and accept the dialog with page.on('dialog', lambda d: d.accept()). Check run: python /app/backend/tests/iter70_targhetta_check.py '/tmp/iter70/*.pdf'. It fails only because of the long-Modello overlap. PNGs are in /app/test_reports/iter70_png (z_*.png are zooms). Targhetta logos are images of 36x55pt; the QR is 110x110pt."
+}

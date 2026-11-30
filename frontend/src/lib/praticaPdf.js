@@ -598,7 +598,7 @@ async function targhetta(fl, d) {
     doc.roundedRect(x, y, w, h, 6, 6);
     p.text("Italserrande S.r.l.", x + 12, y + 22, 13, { bold: true, color: [0, 0, 0] });
     p.text("Via Castino 29 - 00166 Roma (RM) - Tel. 06-6240259", x + 12, y + 34, 7.5, { color: [0, 0, 0] });
-    p.hline(x + 12, qr ? x + w - 12 : x + w - 58, y + 41, 0.8, INK);
+    p.hline(x + 12, qr ? x + 290 : x + w - 58, y + 41, 0.8, INK);
     if (qr) doc.addImage(logo, "JPEG", x + 248, y + 52, 36, 55);
     else doc.addImage(logo, "JPEG", x + w - 48, y + 8, 36, 55);
     [
@@ -611,7 +611,14 @@ async function targhetta(fl, d) {
       ["Norma", `${prodNorm(f)} - ${isNuovoReg(d.data) ? "Reg. (UE) 2023/1230" : "Dir. 2006/42/CE"}`],
     ].forEach(([k, v], i) => {
       p.text(`${k}:`, x + 12, y + 56 + i * 14.5, 8.5, { bold: true, color: [0, 0, 0] });
-      p.value(v, x + 78, y + 56 + i * 14.5, 150, 8.5);
+      let t = String(v || "");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(5.5);
+      if (doc.getTextWidth(t) > 150) {
+        while (t.length > 1 && doc.getTextWidth(`${t}...`) > 150) t = t.slice(0, -1);
+        t = `${t.trim()}...`;
+      }
+      p.value(t, x + 78, y + 56 + i * 14.5, 150, 8.5);
     });
     ceMark(doc, qr ? x + 240 : x + w - 70, y + h - 52, 40);
   };
