@@ -583,6 +583,7 @@ async function targhetta(fl, d) {
   const f = d.fields;
   fl.start("TARGHETTA CE", "Stampare su etichetta in poliestere o resina con stampante a trasferimento termico (resistente a UV, acqua e abrasione) e applicare sulla chiusura in posizione ben visibile e permanente.");
   const { doc, p } = fl;
+  const logo = await loadLogo();
   let qr = null;
   if (d.public_token && typeof window !== "undefined") {
     const QRCode = (await import("qrcode")).default;
@@ -596,8 +597,10 @@ async function targhetta(fl, d) {
     doc.setLineWidth(1.2);
     doc.roundedRect(x, y, w, h, 6, 6);
     p.text("Italserrande S.r.l.", x + 12, y + 22, 13, { bold: true, color: [0, 0, 0] });
-    p.text("Via Castino 29 - 00166 Roma (RM) - tel. 337743730", x + 12, y + 34, 7.5, { color: [0, 0, 0] });
-    p.hline(x + 12, x + w - 12, y + 41, 0.8, INK);
+    p.text("Via Castino 29 - 00166 Roma (RM) - Tel. 06-6240259", x + 12, y + 34, 7.5, { color: [0, 0, 0] });
+    p.hline(x + 12, qr ? x + w - 12 : x + w - 58, y + 41, 0.8, INK);
+    if (qr) doc.addImage(logo, "JPEG", x + 248, y + 52, 36, 55);
+    else doc.addImage(logo, "JPEG", x + w - 48, y + 8, 36, 55);
     [
       ["Tipo", tipoLabel(f)],
       ["Modello", f.modello],
