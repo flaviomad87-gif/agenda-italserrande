@@ -537,3 +537,4 @@ Durante l'ascolto il pulsante pulsa in arancione (icona `MicOff`), il testo inte
 - components/ZebraStampa.jsx nella PraticaDialog (formato/dpi salvati in localStorage). iPhone: .zpl → Zebra Printer Setup Utility → Files → Send. PC: PDF etichetta con driver Zebra.
 - targhettaRows(d) esportato da praticaPdf.js. Script verifica: /app/test_reports/targhetta/run.py (PLAYWRIGHT_BROWSERS_PATH=/root/pw-browsers).
 - 01/12: indirizzo Via Castino rimosso ovunque (ora 'Roma (RM)'); pulsante 'Salva PDF targhetta' primario; PDF etichetta compresso (~60 KB); etichetta di prova Zebra in Documenti → Pratiche (ZebraStampa prova).
+- 01/12: misure etichette Zebra: 18 formati (60x40…104x74, incl. 80x60) + 'Altra misura' personalizzata (30-220 mm); layout scalato su base 100x50 e righe distribuite in altezza.

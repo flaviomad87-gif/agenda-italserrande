@@ -2,12 +2,7 @@
 import { jsPDF } from "jspdf";
 import { targhettaRows } from "./praticaPdf";
 
-export const FORMATI = [
-  ["100x50", "100 x 50 mm"],
-  ["100x60", "100 x 60 mm"],
-  ["100x70", "100 x 70 mm"],
-  ["102x76", "102 x 76 mm"],
-];
+export const FORMATI = ["60x40", "70x40", "70x50", "76x51", "80x40", "80x50", "80x60", "90x60", "100x50", "100x60", "100x70", "100x75", "100x100", "100x150", "102x51", "102x76", "102x102", "104x74"].map((f) => [f, f.replace("x", " x ") + " mm"]);
 export const DPI = [
   ["203", "203 dpi (standard)"],
   ["300", "300 dpi"],
@@ -46,17 +41,20 @@ function fit(ctx, t, max) {
 }
 
 async function renderLabel(d, formato, dpi) {
-  const [wmm, hmm] = formato.split("x").map(Number);
+  const [rw, rh] = formato.split("x").map(Number);
   const k = Number(dpi) / 25.4;
-  const W = Math.ceil((wmm * k) / 8) * 8;
-  const H = Math.round(hmm * k);
+  const W = Math.ceil((rw * k) / 8) * 8;
+  const H = Math.round(rh * k);
+  const sc = Math.min(rw / 100, rh / 50);
+  const wmm = rw / sc;
+  const hmm = rh / sc;
   const cv = document.createElement("canvas");
   cv.width = W;
   cv.height = H;
   const ctx = cv.getContext("2d");
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, W, H);
-  ctx.scale(k, k);
+  ctx.scale(k * sc, k * sc);
   ctx.fillStyle = "#000";
   ctx.strokeStyle = "#000";
   ctx.imageSmoothingEnabled = false;
@@ -66,7 +64,7 @@ async function renderLabel(d, formato, dpi) {
   ctx.roundRect(1, 1, wmm - 2, hmm - 2, 2);
   ctx.stroke();
 
-  const qrSize = Math.min(26, hmm - 22);
+  const qrSize = Math.min(wmm * 0.3, hmm - 22);
   const hasQr = !!d.public_token;
   const right = hasQr ? wmm - qrSize - 7 : wmm - 22;
   const font = (mm, bold = true) => (ctx.font = `${bold ? "bold " : ""}${mm}px Arial, Helvetica, sans-serif`);
@@ -88,12 +86,17 @@ async function renderLabel(d, formato, dpi) {
   ctx.stroke();
 
   const rows = targhettaRows(d);
-  const step = Math.min(4.6, (hmm - 21) / rows.length);
+  const step = (hmm - 22) / rows.length;
+  const fs = Math.min(2.8, step * 0.55);
+  const vx = 23 + (fs - 2.4) * 5;
   rows.forEach(([l, v], i) => {
     const y = 18.6 + i * step;
-    font(2.4);
+    font(fs);
     ctx.fillText(`${l}:`, 4, y);
-    ctx.fillText(fit(ctx, v, right - 23), 23, y);
+    const qx = wmm - qrSize - 4;
+    const lim = !hasQr || y - fs < qrSize + 9.5 ? right : y > hmm - 11.5 ? qx + (qrSize - 12.25) / 2 - 2 : wmm - 5;
+    const t = l === "Tipo" ? String(v || "").replace(/ motorizzat[ao]$/, "") : v;
+    ctx.fillText(fit(ctx, t, lim - vx), vx, y);
   });
 
   const ceH = 7;
@@ -102,7 +105,7 @@ async function renderLabel(d, formato, dpi) {
     const qx = wmm - qrSize - 4;
     const QRCode = (await import("qrcode")).default;
     const qc = document.createElement("canvas");
-    await QRCode.toCanvas(qc, `${window.location.origin}/impianto/${d.public_token}`, { margin: 0, width: Math.round(qrSize * k) });
+    await QRCode.toCanvas(qc, `${window.location.origin}/impianto/${d.public_token}`, { margin: 0, width: Math.round(qrSize * k * sc) });
     ctx.drawImage(qc, qx, 3.5, qrSize, qrSize);
     font(1.9, false);
     ctx.textAlign = "center";
@@ -113,7 +116,7 @@ async function renderLabel(d, formato, dpi) {
   } else {
     ceMark(ctx, wmm - ceW - 5, hmm - ceH - 3.5, ceH);
   }
-  return { cv, W, H, wmm, hmm };
+  return { cv, W, H, wmm: rw, hmm: rh };
 }
 
 function toZpl({ cv, W, H }) {

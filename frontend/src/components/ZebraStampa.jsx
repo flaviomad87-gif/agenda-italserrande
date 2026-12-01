@@ -34,6 +34,10 @@ export default function ZebraStampa({ save, prova = false }) {
     localStorage.setItem(KEY, JSON.stringify(n));
   };
 
+  const custom = cfg.formato.endsWith(" ") || !FORMATI.some(([v]) => v === cfg.formato);
+  const dim = cfg.formato.trim().split("x");
+  const formato = `${Math.min(220, Math.max(30, Number(dim[0]) || 80))}x${Math.min(220, Math.max(30, Number(dim[1]) || 60))}`;
+
   const run = async (tipo) => {
     setBusy(tipo);
     try {
@@ -41,7 +45,7 @@ export default function ZebraStampa({ save, prova = false }) {
       if (!saved) return;
       const z = await import("../lib/zebraLabel");
       const fn = tipo === "zpl" ? z.scaricaZpl : z.scaricaEtichettaPdf;
-      if ((await fn(saved, cfg.formato, cfg.dpi)) === "downloaded") toast.message("File scaricato");
+      if ((await fn(saved, formato, cfg.dpi)) === "downloaded") toast.message("File scaricato");
     } catch (err) {
       if (err?.name !== "AbortError") toast.error("Impossibile creare l'etichetta");
     } finally {
@@ -56,10 +60,16 @@ export default function ZebraStampa({ save, prova = false }) {
         <Printer className="h-4 w-4" /> {prova ? "Etichetta di prova per la Zebra (dati di esempio)" : "Targhetta su stampante Zebra (ZD421)"}
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <select value={cfg.formato} onChange={(e) => set("formato", e.target.value)} className={sel} data-testid={prova ? "zebra-prova-formato" : "zebra-formato"}>
+        <select
+          value={custom ? "altra" : cfg.formato}
+          onChange={(e) => set("formato", e.target.value === "altra" ? "80x60 " : e.target.value)}
+          className={sel}
+          data-testid={prova ? "zebra-prova-formato" : "zebra-formato"}
+        >
           {FORMATI.map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
           ))}
+          <option value="altra">Altra misura…</option>
         </select>
         <select value={cfg.dpi} onChange={(e) => set("dpi", e.target.value)} className={sel} data-testid={prova ? "zebra-prova-dpi" : "zebra-dpi"}>
           {DPI.map(([v, l]) => (
@@ -67,6 +77,29 @@ export default function ZebraStampa({ save, prova = false }) {
           ))}
         </select>
       </div>
+      {custom && (
+        <div className="grid grid-cols-2 gap-2">
+          {[["Larghezza mm", 0], ["Altezza mm", 1]].map(([l, i]) => (
+            <label key={l} className="text-[11px] font-semibold text-stone-500">
+              {l}
+              <input
+                type="number"
+                inputMode="numeric"
+                min={30}
+                max={220}
+                value={dim[i]}
+                onChange={(e) => {
+                  const n = [...dim];
+                  n[i] = e.target.value;
+                  set("formato", `${n[0]}x${n[1]} `);
+                }}
+                className="mt-1 h-10 w-full rounded-xl border border-stone-300 bg-white px-2 text-sm font-normal text-stone-800"
+                data-testid={`${prova ? "zebra-prova" : "zebra"}-${i ? "altezza" : "larghezza"}`}
+              />
+            </label>
+          ))}
+        </div>
+      )}
       <button type="button" onClick={() => run("pdf")} disabled={!!busy} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-stone-900 text-sm font-semibold text-white disabled:opacity-60" data-testid={prova ? "zebra-prova-pdf" : "zebra-pdf"}>
         {busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} {prova ? "Salva PDF etichetta di prova" : "Salva PDF targhetta"}
       </button>

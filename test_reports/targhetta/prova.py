@@ -10,6 +10,7 @@ async def main():
         await pg.click('[data-testid="login-submit-button"]'); await pg.wait_for_timeout(4000)
         await pg.goto(f"{API}/documenti"); await pg.wait_for_timeout(3000); await pg.click('[data-testid="documenti-tab-pratica"]'); await pg.wait_for_timeout(1500)
         await pg.locator('[data-testid="zebra-prova"]').scroll_into_view_if_needed(); await pg.screenshot(path="prova_ui.png")
+        await pg.select_option('[data-testid="zebra-prova-formato"]', "60x40")
         for tid, n in [("zebra-prova-pdf", "prova.pdf"), ("zebra-prova-zpl", "prova.zpl")]:
             async with pg.expect_download(timeout=60000) as dl: await pg.click(f'[data-testid="{tid}"]')
             await (await dl.value).save_as(n); await pg.wait_for_timeout(1000)
