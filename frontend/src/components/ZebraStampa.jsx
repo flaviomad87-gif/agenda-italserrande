@@ -54,16 +54,15 @@ export default function ZebraStampa({ save }) {
           ))}
         </select>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" onClick={() => run("zpl")} disabled={!!busy} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-stone-900 text-sm font-semibold text-white disabled:opacity-60" data-testid="zebra-zpl">
-          {busy === "zpl" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} File Zebra
-        </button>
-        <button type="button" onClick={() => run("pdf")} disabled={!!busy} className="inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white text-sm font-semibold text-stone-800 disabled:opacity-60" data-testid="zebra-pdf">
-          {busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} PDF etichetta
-        </button>
-      </div>
+      <button type="button" onClick={() => run("pdf")} disabled={!!busy} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-stone-900 text-sm font-semibold text-white disabled:opacity-60" data-testid="zebra-pdf">
+        {busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Salva PDF targhetta
+      </button>
+      <button type="button" onClick={() => run("zpl")} disabled={!!busy} className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white text-sm font-semibold text-stone-800 disabled:opacity-60" data-testid="zebra-zpl">
+        {busy === "zpl" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} File Zebra (.zpl)
+      </button>
       <p className="text-[11px] leading-snug text-stone-500">
-        iPhone: "File Zebra" → Salva su File → app Zebra Printer Setup Utility → File → Invia alla stampante. Computer: apri il "PDF etichetta" e stampa con il driver Zebra al 100%.
+        Il PDF ha già la misura esatta dell'etichetta: su iPhone tocca "Salva su File" e poi aprilo con l'app Zebra; dal computer stampalo al 100% con il driver Zebra.
+        Se l'app Zebra non accetta il PDF, usa "File Zebra (.zpl)": app Zebra Printer Setup Utility → File → Invia alla stampante.
       </p>
     </section>
   );
