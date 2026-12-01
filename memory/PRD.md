@@ -531,3 +531,8 @@ Durante l'ascolto il pulsante pulsa in arancione (icona `MicOff`), il testo inte
 - 27/11 (iteration 68): catalogo segnaletica sostituito con i 6 cartelli reali dell'utente (inciampo, schiacciamento mani e piedi, attenzione alle mani,
   scivolamento e caduta, elettrico, vietato salire; tapparella: mani + elettrico). Rimosse le pagine di cartelli da stampare (li stampa lui). Icone ridimensionate dentro i triangoli.
 - 27/11: logo b/n (doc-logo.jpg) sulla targhetta CE; valori lunghi troncati con '...'; tel. ufficio in targhetta. Pulsante 'Paga / ricarica su Anthropic' nel riquadro credito.
+
+## 01/12/2026 — Stampa targhetta su Zebra ZD421 (Bluetooth)
+- lib/zebraLabel.js: rendering targhetta su canvas a misura etichetta (100x50/60/70, 102x76; 203/300 dpi) → file ZPL (^GFA) e PDF etichetta.
+- components/ZebraStampa.jsx nella PraticaDialog (formato/dpi salvati in localStorage). iPhone: .zpl → Zebra Printer Setup Utility → Files → Send. PC: PDF etichetta con driver Zebra.
+- targhettaRows(d) esportato da praticaPdf.js. Script verifica: /app/test_reports/targhetta/run.py (PLAYWRIGHT_BROWSERS_PATH=/root/pw-browsers).

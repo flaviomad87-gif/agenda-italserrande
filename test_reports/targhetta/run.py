@@ -20,9 +20,11 @@ async def main():
         await pg.goto(f"{API}/documenti"); await pg.wait_for_timeout(3000)
         await pg.click('[data-testid="documenti-tab-pratica"]'); await pg.wait_for_timeout(2000)
         await pg.click(f'[data-testid="documento-row-{did}"]'); await pg.wait_for_timeout(2500)
-        async with pg.expect_download(timeout=60000) as dl:
-            await pg.click('[data-testid="pratica-pdf-targhetta"]')
-        await (await dl.value).save_as(f"{OUT}/targhetta_qr.pdf")
+        for tid, name in [("zebra-pdf", "etichetta.pdf"), ("zebra-zpl", "etichetta.zpl")]:
+            async with pg.expect_download(timeout=60000) as dl:
+                await pg.click(f'[data-testid="{tid}"]')
+            await (await dl.value).save_as(f"{OUT}/{name}")
+            await pg.wait_for_timeout(1500)
         await b.close()
 try:
     asyncio.run(main())

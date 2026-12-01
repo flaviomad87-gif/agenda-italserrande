@@ -19,7 +19,7 @@ DEFAULT_PAYMENT = (
     "accreditato presso il nostro istituto prima della data dell'appuntamento."
 )
 DEFAULT_COMPANY = {
-    "name": "Italserrande S.r.l.", "address": "Via Castino 29 - 00166 - Roma (RM)", "vat": "09270881007",
+    "name": "Italserrande S.r.l.", "address": "Roma (RM)", "vat": "09270881007",
     "fiscalCode": "09270881007", "reaNumber": "1152580", "shareCapital": "10.000,00€", "phone": "337743730",
     "office": "06-6240259", "email": "italserrande@libero.it", "logoDataUrl": "", "phrases": [], "templateLayout": {},
 }

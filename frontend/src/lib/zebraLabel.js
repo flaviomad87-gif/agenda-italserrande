@@ -1,0 +1,162 @@
+// Targhetta CE come etichetta per stampanti Zebra (ZPL) e PDF a misura etichetta
+import { jsPDF } from "jspdf";
+import { targhettaRows } from "./praticaPdf";
+
+export const FORMATI = [
+  ["100x50", "100 x 50 mm"],
+  ["100x60", "100 x 60 mm"],
+  ["100x70", "100 x 70 mm"],
+  ["102x76", "102 x 76 mm"],
+];
+export const DPI = [
+  ["203", "203 dpi (standard)"],
+  ["300", "300 dpi"],
+];
+
+const loadImg = (src) =>
+  new Promise((ok, ko) => {
+    const im = new Image();
+    im.onload = () => ok(im);
+    im.onerror = ko;
+    im.src = src;
+  });
+
+function ceMark(ctx, x, y, h) {
+  const r = h / 2;
+  ctx.lineWidth = h * 0.13;
+  ctx.lineCap = "butt";
+  const arc = (cx) => {
+    ctx.beginPath();
+    ctx.arc(cx, y + r, r * 0.93, (-300 * Math.PI) / 180, (-60 * Math.PI) / 180);
+    ctx.stroke();
+  };
+  arc(x + r);
+  arc(x + r * 2.5);
+  ctx.beginPath();
+  ctx.moveTo(x + r * 1.6, y + r);
+  ctx.lineTo(x + r * 2.9, y + r);
+  ctx.stroke();
+}
+
+function fit(ctx, t, max) {
+  let s = String(t || "");
+  if (ctx.measureText(s).width <= max) return s;
+  while (s.length > 1 && ctx.measureText(`${s}...`).width > max) s = s.slice(0, -1);
+  return `${s.trim()}...`;
+}
+
+async function renderLabel(d, formato, dpi) {
+  const [wmm, hmm] = formato.split("x").map(Number);
+  const k = Number(dpi) / 25.4;
+  const W = Math.ceil((wmm * k) / 8) * 8;
+  const H = Math.round(hmm * k);
+  const cv = document.createElement("canvas");
+  cv.width = W;
+  cv.height = H;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, W, H);
+  ctx.scale(k, k);
+  ctx.fillStyle = "#000";
+  ctx.strokeStyle = "#000";
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.lineWidth = 0.5;
+  ctx.beginPath();
+  ctx.roundRect(1, 1, wmm - 2, hmm - 2, 2);
+  ctx.stroke();
+
+  const qrSize = Math.min(26, hmm - 22);
+  const hasQr = !!d.public_token;
+  const right = hasQr ? wmm - qrSize - 7 : wmm - 22;
+  const font = (mm, bold = true) => (ctx.font = `${bold ? "bold " : ""}${mm}px Arial, Helvetica, sans-serif`);
+
+  const logo = await loadImg("/doc-logo.jpg");
+  const lh = 10.5;
+  const lw = (logo.width / logo.height) * lh;
+  ctx.drawImage(logo, 4, 2.6, lw, lh);
+  const tx = 4 + lw + 2;
+  font(4.4);
+  ctx.fillText("Italserrande S.r.l.", tx, 7.6);
+  font(2, false);
+  ctx.fillText(fit(ctx, "Roma (RM)", right - tx), tx, 10.4);
+  ctx.fillText(fit(ctx, "Tel. 06-6240259 - italserrande@libero.it", right - tx), tx, 12.6);
+  ctx.lineWidth = 0.3;
+  ctx.beginPath();
+  ctx.moveTo(4, 14.4);
+  ctx.lineTo(right, 14.4);
+  ctx.stroke();
+
+  const rows = targhettaRows(d);
+  const step = Math.min(4.6, (hmm - 21) / rows.length);
+  rows.forEach(([l, v], i) => {
+    const y = 18.6 + i * step;
+    font(2.4);
+    ctx.fillText(`${l}:`, 4, y);
+    ctx.fillText(fit(ctx, v, right - 23), 23, y);
+  });
+
+  const ceH = 7;
+  const ceW = ceH * 1.75;
+  if (hasQr) {
+    const qx = wmm - qrSize - 4;
+    const QRCode = (await import("qrcode")).default;
+    const qc = document.createElement("canvas");
+    await QRCode.toCanvas(qc, `${window.location.origin}/impianto/${d.public_token}`, { margin: 0, width: Math.round(qrSize * k) });
+    ctx.drawImage(qc, qx, 3.5, qrSize, qrSize);
+    font(1.9, false);
+    ctx.textAlign = "center";
+    ctx.fillText("Inquadra per assistenza", qx + qrSize / 2, qrSize + 6.2);
+    ctx.fillText("e manutenzione", qx + qrSize / 2, qrSize + 8.4);
+    ctx.textAlign = "left";
+    ceMark(ctx, qx + (qrSize - ceW) / 2, hmm - ceH - 3, ceH);
+  } else {
+    ceMark(ctx, wmm - ceW - 5, hmm - ceH - 3.5, ceH);
+  }
+  return { cv, W, H, wmm, hmm };
+}
+
+function toZpl({ cv, W, H }) {
+  const px = cv.getContext("2d").getImageData(0, 0, W, H).data;
+  const row = W / 8;
+  let hex = "";
+  for (let y = 0; y < H; y++) {
+    for (let b = 0; b < row; b++) {
+      let v = 0;
+      for (let i = 0; i < 8; i++) {
+        const o = (y * W + b * 8 + i) * 4;
+        if (0.299 * px[o] + 0.587 * px[o + 1] + 0.114 * px[o + 2] < 150) v |= 128 >> i;
+      }
+      hex += v.toString(16).padStart(2, "0").toUpperCase();
+    }
+  }
+  return `^XA^PW${W}^LL${H}^LH0,0^FO0,0^GFA,${row * H},${row * H},${row},${hex}^FS^PQ1^XZ\n`;
+}
+
+async function shareOrDownload(blob, name, type) {
+  const file = new File([blob], name, { type });
+  if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+    await navigator.share({ files: [file], title: name });
+    return "shared";
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  return "downloaded";
+}
+
+const nome = (d) => `Targhetta-${(d.fields?.matricola || `${d.numero || ""}-${d.anno || ""}`).replace(/[^\w-]+/g, "-")}`;
+
+export async function scaricaZpl(d, formato, dpi) {
+  const zpl = toZpl(await renderLabel(d, formato, dpi));
+  return shareOrDownload(new Blob([zpl], { type: "application/octet-stream" }), `${nome(d)}.zpl`, "application/octet-stream");
+}
+
+export async function scaricaEtichettaPdf(d, formato, dpi) {
+  const { cv, wmm, hmm } = await renderLabel(d, formato, dpi);
+  const doc = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: wmm > hmm ? "landscape" : "portrait" });
+  doc.addImage(cv.toDataURL("image/png"), "PNG", 0, 0, wmm, hmm);
+  return shareOrDownload(doc.output("blob"), `${nome(d)}-etichetta.pdf`, "application/pdf");
+}

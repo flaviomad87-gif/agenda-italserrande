@@ -70,7 +70,7 @@ export default function ImpiantoPubblico() {
                 <Mail className="h-4 w-4" /> italserrande@libero.it
               </a>
             </section>
-            <p className="text-center text-xs text-stone-400">Italserrande S.r.l. · Via Castino 29, 00166 Roma</p>
+            <p className="text-center text-xs text-stone-400">Italserrande S.r.l. · Roma</p>
           </>
         )}
       </div>

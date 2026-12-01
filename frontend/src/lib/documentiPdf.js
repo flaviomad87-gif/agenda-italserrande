@@ -9,7 +9,7 @@ export const GREY = [100, 116, 139];
 export const BLUE = [20, 50, 140];
 
 export const COMPANY = [
-  "Sede legale e operativa: Via Castino 29 - 00166 Roma (RM)",
+  "Sede in Roma (RM)",
   "P.IVA / C.F. 09270881007",
   "C.C.I.A.A. 1152580 - Cap. Soc. 10.000,00 €",
   "Tel. 06-6240259 / Cell. 337 743730",
@@ -135,7 +135,7 @@ export function pen(doc) {
 
 function ceFooter(p, page) {
   if (embedded) return;
-  p.text("Italserrande S.r.l. — Via Castino 29, 00166 Roma (RM)", 51, 804, 8.5, { color: GREY });
+  p.text("Italserrande S.r.l. — Roma (RM)", 51, 804, 8.5, { color: GREY });
   p.text(`Pagina ${page} di 2`, 544.2, 804, 8.5, { align: "right", color: GREY });
 }
 

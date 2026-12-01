@@ -6,6 +6,7 @@ import { Button } from "./ui/button";
 import { Share2, Save, Loader2, Trash2, FolderCheck, FileDown } from "lucide-react";
 import { focusScrollFix } from "./DocumentoDialog";
 import ComponentiSection from "./PraticaComponenti";
+import ZebraStampa from "./ZebraStampa";
 import FascicoloSection from "./PraticaFascicolo";
 import { ClienteSection, ImpiantoSection, SicurezzeSection, CollaudoSection, NormeSection, RischiSection, Dm37Section, SchemaSection } from "./PraticaForm";
 import { NORME, sharePdf } from "../lib/documentiPdf";
@@ -194,6 +195,8 @@ export default function PraticaDialog({ open, onOpenChange, documento, onSaved, 
               </div>
             ))}
           </section>
+
+          <ZebraStampa save={save} />
 
           <div className="sticky bottom-0 -mx-5 flex flex-wrap gap-2 border-t border-stone-200 bg-white px-5 py-3">
             {form.id && (

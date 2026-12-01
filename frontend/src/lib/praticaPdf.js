@@ -391,7 +391,7 @@ function manuale(fl, d) {
   fl.h2("9. Rischi residui");
   fl.para(f.rischi_residui || T.RISCHI_RESIDUI_DEFAULT);
   fl.h2("10. Assistenza");
-  fl.para("Per assistenza, manutenzione e ricambi: Italserrande S.r.l. - Via Castino 29, 00166 Roma (RM) - tel. 337743730 / ufficio 06-6240259 - italserrande@libero.it");
+  fl.para("Per assistenza, manutenzione e ricambi: Italserrande S.r.l. - Roma (RM) - tel. 337743730 / ufficio 06-6240259 - italserrande@libero.it");
 }
 
 function dm37(fl, d) {
@@ -401,7 +401,7 @@ function dm37(fl, d) {
   fl.start("DICHIARAZIONE DI CONFORMITÀ DELL'IMPIANTO ALLA REGOLA DELL'ARTE", "Art. 7 del D.M. 22 gennaio 2008 n. 37 - Allegato I");
   fl.para(
     `Il sottoscritto ${m.responsabile || "______________________"}, titolare o legale rappresentante dell'impresa Italserrande S.r.l., ` +
-      "operante nel settore impianti elettrici (art. 1, comma 2, lettera a), con sede in Via Castino 29, 00166 Roma (RM), " +
+      "operante nel settore impianti elettrici (art. 1, comma 2, lettera a), con sede in Roma (RM), " +
       "tel. 337743730, P.IVA 09270881007,",
   );
   fl.checkLine(true, "iscritta nel registro delle imprese (D.P.R. 7/12/1995 n. 581) della Camera di Commercio (C.C.I.A.A.) di Roma n. 1152580");
@@ -579,6 +579,19 @@ function ceMark(doc, x, y, h) {
   doc.line(x + r * 1.6, y + r, x + r * 2.9, y + r);
 }
 
+export const targhettaRows = (d) => {
+  const f = d.fields;
+  return [
+      ["Tipo", tipoLabel(f)],
+      ["Modello", f.modello],
+      ["Matricola", matricola(d)],
+      ["Anno", f.anno_installazione || (d.vuoto ? "" : (d.data || "").slice(0, 4))],
+      ["Dimensioni", dimensioni(f)],
+      ["Alimentazione", f.alimentazione],
+      ["Norma", `${prodNorm(f)} - ${isNuovoReg(d.data) ? "Reg. (UE) 2023/1230" : "Dir. 2006/42/CE"}`],
+  ];
+};
+
 async function targhetta(fl, d) {
   const f = d.fields;
   fl.start("TARGHETTA CE", "Stampare su etichetta in poliestere o resina con stampante a trasferimento termico (resistente a UV, acqua e abrasione) e applicare sulla chiusura in posizione ben visibile e permanente.");
@@ -597,19 +610,11 @@ async function targhetta(fl, d) {
     doc.setLineWidth(1.2);
     doc.roundedRect(x, y, w, h, 6, 6);
     p.text("Italserrande S.r.l.", x + 12, y + 22, 13, { bold: true, color: [0, 0, 0] });
-    p.text("Via Castino 29 - 00166 Roma (RM) - Tel. 06-6240259", x + 12, y + 34, 7.5, { color: [0, 0, 0] });
+    p.text("Roma (RM) - Tel. 06-6240259", x + 12, y + 34, 7.5, { color: [0, 0, 0] });
     p.hline(x + 12, qr ? x + 290 : x + w - 58, y + 41, 0.8, INK);
     if (qr) doc.addImage(logo, "JPEG", x + 248, y + 52, 36, 55);
     else doc.addImage(logo, "JPEG", x + w - 48, y + 8, 36, 55);
-    [
-      ["Tipo", tipoLabel(f)],
-      ["Modello", f.modello],
-      ["Matricola", matricola(d)],
-      ["Anno", f.anno_installazione || (d.vuoto ? "" : (d.data || "").slice(0, 4))],
-      ["Dimensioni", dimensioni(f)],
-      ["Alimentazione", f.alimentazione],
-      ["Norma", `${prodNorm(f)} - ${isNuovoReg(d.data) ? "Reg. (UE) 2023/1230" : "Dir. 2006/42/CE"}`],
-    ].forEach(([k, v], i) => {
+    targhettaRows(d).forEach(([k, v], i) => {
       p.text(`${k}:`, x + 12, y + 56 + i * 14.5, 8.5, { bold: true, color: [0, 0, 0] });
       let t = String(v || "");
       doc.setFont("helvetica", "bold");
