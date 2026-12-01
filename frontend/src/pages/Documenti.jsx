@@ -9,6 +9,7 @@ import VerificaDialog from "../components/VerificaDialog";
 import { TIPI_CHIUSURA } from "../lib/praticaTesti";
 
 import StampaVuoto from "../components/StampaVuoto";
+import ZebraStampa from "../components/ZebraStampa";
 import { fmtDate } from "../lib/documentiPdf";
 
 const TABS = [
@@ -112,6 +113,7 @@ export default function Documenti() {
         </p>
       )}
       {kind === "pratica" && <StampaVuoto />}
+      {kind === "pratica" && <ZebraStampa prova />}
 
       {loading ? (
         <div className="flex justify-center p-10">

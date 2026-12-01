@@ -156,7 +156,7 @@ export async function scaricaZpl(d, formato, dpi) {
 
 export async function scaricaEtichettaPdf(d, formato, dpi) {
   const { cv, wmm, hmm } = await renderLabel(d, formato, dpi);
-  const doc = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: wmm > hmm ? "landscape" : "portrait" });
-  doc.addImage(cv.toDataURL("image/png"), "PNG", 0, 0, wmm, hmm);
+  const doc = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: wmm > hmm ? "landscape" : "portrait", compress: true });
+  doc.addImage(cv.toDataURL("image/png"), "PNG", 0, 0, wmm, hmm, undefined, "FAST");
   return shareOrDownload(doc.output("blob"), `${nome(d)}-etichetta.pdf`, "application/pdf");
 }

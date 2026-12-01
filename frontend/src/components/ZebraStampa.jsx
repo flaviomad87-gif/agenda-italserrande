@@ -12,7 +12,20 @@ const load = () => {
   }
 };
 
-export default function ZebraStampa({ save }) {
+const PROVA = () => ({
+  public_token: "prova",
+  data: new Date().toISOString().slice(0, 10),
+  fields: {
+    tipo_chiusura: "avvolgibile",
+    modello: "ETICHETTA DI PROVA",
+    matricola: "PROVA",
+    larghezza: "3000",
+    altezza: "2800",
+    alimentazione: "230 V ~ 50 Hz",
+  },
+});
+
+export default function ZebraStampa({ save, prova = false }) {
   const [cfg, setCfg] = useState(load);
   const [busy, setBusy] = useState("");
   const set = (k, v) => {
@@ -24,7 +37,7 @@ export default function ZebraStampa({ save }) {
   const run = async (tipo) => {
     setBusy(tipo);
     try {
-      const saved = await save();
+      const saved = prova ? PROVA() : await save();
       if (!saved) return;
       const z = await import("../lib/zebraLabel");
       const fn = tipo === "zpl" ? z.scaricaZpl : z.scaricaEtichettaPdf;
@@ -38,26 +51,26 @@ export default function ZebraStampa({ save }) {
 
   const sel = "h-10 w-full rounded-xl border border-stone-300 bg-white px-2 text-sm";
   return (
-    <section className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3" data-testid="zebra-stampa">
+    <section className="space-y-2 rounded-xl border border-stone-200 bg-stone-50 p-3" data-testid={prova ? "zebra-prova" : "zebra-stampa"}>
       <div className="flex items-center gap-2 text-sm font-semibold text-stone-800">
-        <Printer className="h-4 w-4" /> Targhetta su stampante Zebra (ZD421)
+        <Printer className="h-4 w-4" /> {prova ? "Etichetta di prova per la Zebra (dati di esempio)" : "Targhetta su stampante Zebra (ZD421)"}
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <select value={cfg.formato} onChange={(e) => set("formato", e.target.value)} className={sel} data-testid="zebra-formato">
+        <select value={cfg.formato} onChange={(e) => set("formato", e.target.value)} className={sel} data-testid={prova ? "zebra-prova-formato" : "zebra-formato"}>
           {FORMATI.map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
           ))}
         </select>
-        <select value={cfg.dpi} onChange={(e) => set("dpi", e.target.value)} className={sel} data-testid="zebra-dpi">
+        <select value={cfg.dpi} onChange={(e) => set("dpi", e.target.value)} className={sel} data-testid={prova ? "zebra-prova-dpi" : "zebra-dpi"}>
           {DPI.map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
           ))}
         </select>
       </div>
-      <button type="button" onClick={() => run("pdf")} disabled={!!busy} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-stone-900 text-sm font-semibold text-white disabled:opacity-60" data-testid="zebra-pdf">
-        {busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Salva PDF targhetta
+      <button type="button" onClick={() => run("pdf")} disabled={!!busy} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-stone-900 text-sm font-semibold text-white disabled:opacity-60" data-testid={prova ? "zebra-prova-pdf" : "zebra-pdf"}>
+        {busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} {prova ? "Salva PDF etichetta di prova" : "Salva PDF targhetta"}
       </button>
-      <button type="button" onClick={() => run("zpl")} disabled={!!busy} className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white text-sm font-semibold text-stone-800 disabled:opacity-60" data-testid="zebra-zpl">
+      <button type="button" onClick={() => run("zpl")} disabled={!!busy} className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white text-sm font-semibold text-stone-800 disabled:opacity-60" data-testid={prova ? "zebra-prova-zpl" : "zebra-zpl"}>
         {busy === "zpl" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} File Zebra (.zpl)
       </button>
       <p className="text-[11px] leading-snug text-stone-500">
