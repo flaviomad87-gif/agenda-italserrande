@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2, Save, Share2, Loader2, Eye, PenLine, CalendarPlus, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, Share2, Loader2, Eye, PenLine, CalendarPlus, CheckCircle2, ZoomIn, ZoomOut } from "lucide-react";
 import { api } from "../lib/api";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
@@ -243,15 +243,18 @@ function TextBlock({ label, v, on, k, rows }) {
   );
 }
 
-// Anteprima A4 ridotta alla larghezza dello schermo
+// Anteprima A4 adattata allo schermo, con zoom (pulsanti, pizzico, doppio tocco)
+const ZOOMS = [1, 1.5, 2, 3, 4];
 function ScaledPreview({ quote, company }) {
   const ref = useRef(null);
   const inner = useRef(null);
-  const [scale, setScale] = useState(0.45);
+  const pinch = useRef(null);
+  const [fitScale, setFitScale] = useState(0.45);
+  const [zoom, setZoom] = useState(1);
   const [h, setH] = useState(0);
   useEffect(() => {
     const fit = () => {
-      if (ref.current) setScale(Math.min(1, ref.current.clientWidth / 794));
+      if (ref.current) setFitScale(Math.min(1, ref.current.clientWidth / 794));
       if (inner.current) setH(inner.current.offsetHeight);
     };
     fit();
@@ -263,10 +266,42 @@ function ScaledPreview({ quote, company }) {
       window.removeEventListener("resize", fit);
     };
   }, []);
+  const scale = fitScale * zoom;
+  const clamp = (z) => Math.min(4, Math.max(1, z));
+  const dist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  const step = (dir) => setZoom((z) => (dir > 0 ? ZOOMS.find((v) => v > z + 0.01) || 4 : [...ZOOMS].reverse().find((v) => v < z - 0.01) || 1));
+  const btn = "flex h-9 min-w-9 items-center justify-center rounded-full border border-stone-300 bg-white px-2 text-sm font-semibold text-stone-700 disabled:opacity-40";
   return (
-    <div ref={ref} className="w-full overflow-hidden" style={{ height: h ? h * scale : undefined }} data-testid="quote-preview">
-      <div ref={inner} style={{ width: "210mm", transform: `scale(${scale})`, transformOrigin: "top left" }}>
-        <QuotePages quote={quote} company={company} />
+    <div className="space-y-2">
+      <div className="flex items-center justify-end gap-1.5" data-testid="quote-zoom-bar">
+        <button type="button" className={btn} onClick={() => step(-1)} disabled={zoom <= 1} aria-label="Riduci" data-testid="quote-zoom-out">
+          <ZoomOut className="h-4 w-4" />
+        </button>
+        <span className="w-12 text-center text-xs font-semibold text-stone-600" data-testid="quote-zoom-value">{Math.round(zoom * 100)}%</span>
+        <button type="button" className={btn} onClick={() => step(1)} disabled={zoom >= 4} aria-label="Ingrandisci" data-testid="quote-zoom-in">
+          <ZoomIn className="h-4 w-4" />
+        </button>
+        <button type="button" className={btn} onClick={() => setZoom(1)} disabled={zoom === 1} data-testid="quote-zoom-fit">
+          Adatta
+        </button>
+      </div>
+      <div
+        ref={ref}
+        className={`w-full rounded-lg ${zoom > 1 ? "overflow-auto" : "overflow-hidden"}`}
+        style={{ height: h ? Math.min(h * scale, zoom > 1 ? window.innerHeight * 0.75 : Infinity) : undefined, touchAction: zoom > 1 ? "pan-x pan-y" : "pan-y" }}
+        onDoubleClick={() => setZoom((z) => (z > 1 ? 1 : 2))}
+        onTouchStart={(e) => e.touches.length === 2 && (pinch.current = { d: dist(e.touches), z: zoom })}
+        onTouchMove={(e) => {
+          if (e.touches.length === 2 && pinch.current) setZoom(clamp((pinch.current.z * dist(e.touches)) / pinch.current.d));
+        }}
+        onTouchEnd={() => (pinch.current = null)}
+        data-testid="quote-preview"
+      >
+        <div style={{ width: `${794 * scale}px`, height: h ? h * scale : undefined }}>
+          <div ref={inner} style={{ width: "210mm", transform: `scale(${scale})`, transformOrigin: "top left" }}>
+            <QuotePages quote={quote} company={company} />
+          </div>
+        </div>
       </div>
     </div>
   );
