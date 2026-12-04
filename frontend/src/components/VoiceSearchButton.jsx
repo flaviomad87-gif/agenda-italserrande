@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
+import { getRecognition, speechSupported } from "../lib/speech";
 
 /**
  * Pulsante microfono riutilizzabile per la ricerca vocale.
@@ -21,11 +22,7 @@ export default function VoiceSearchButton({
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef(null);
 
-  const SpeechRecognitionCtor =
-    typeof window !== "undefined"
-      ? window.SpeechRecognition || window.webkitSpeechRecognition
-      : null;
-  const supported = !!SpeechRecognitionCtor;
+  const supported = speechSupported;
 
   // Ripulisci in caso di unmount durante l'ascolto.
   useEffect(() => {
@@ -59,11 +56,7 @@ export default function VoiceSearchButton({
       return;
     }
     try {
-      const rec = new SpeechRecognitionCtor();
-      rec.lang = "it-IT";
-      rec.interimResults = true;
-      rec.continuous = false;
-      rec.maxAlternatives = 1;
+      const rec = getRecognition({ interimResults: true });
 
       let finalText = "";
 

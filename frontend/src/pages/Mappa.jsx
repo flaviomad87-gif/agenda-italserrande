@@ -38,7 +38,16 @@ export default function Mappa({ embedded = false }) {
   const map = useRef(null);
   const layer = useRef(null);
   const [items, setItems] = useState([]);
-  const [on, setOn] = useState(CAT.map(([k]) => k));
+  const [on, setOn] = useState(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("mappa-filtri"));
+      if (Array.isArray(v)) return v;
+    } catch {
+      /* ignore */
+    }
+    return CAT.map(([k]) => k);
+  });
+  useEffect(() => localStorage.setItem("mappa-filtri", JSON.stringify(on)), [on]);
   const [stato, setStato] = useState("Caricamento…");
   const [nonTrovati, setNonTrovati] = useState([]);
 
@@ -110,7 +119,8 @@ export default function Mappa({ embedded = false }) {
         </header>
       )}
       <>
-          <div className="flex flex-wrap gap-2" data-testid="mappa-filtri">
+          <div className="flex flex-wrap items-center gap-2" data-testid="mappa-filtri">
+            <span className="text-xs font-semibold text-stone-500">Mostra:</span>
             {CAT.map(([k, l, col]) => (
               <button
                 key={k}
@@ -124,7 +134,16 @@ export default function Mappa({ embedded = false }) {
                 {l} ({items.filter((c) => catOf(c) === k).length})
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => setOn(on.length === CAT.length ? ["prossimi"] : CAT.map(([k]) => k))}
+              className="rounded-full bg-stone-100 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-200"
+              data-testid="mappa-filtro-tutti"
+            >
+              {on.length === CAT.length ? "Solo prossimi" : "Tutti"}
+            </button>
           </div>
+          <p className="text-[11px] text-stone-400">Tocca un colore per accenderlo o spegnerlo: la scelta resta salvata.</p>
           <div className="relative overflow-hidden rounded-2xl border border-stone-200">
             <div ref={box} className={`relative z-0 w-full bg-stone-100 ${embedded ? "h-[45vh] sm:h-[420px]" : "h-[65vh]"}`} data-testid="mappa-osm" />
             {stato && (

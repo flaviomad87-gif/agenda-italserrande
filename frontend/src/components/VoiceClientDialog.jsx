@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "./ui/dialog";
 import { toast } from "sonner";
+import { getRecognition, speechSupported } from "../lib/speech";
 import { Mic, MicOff, ArrowRight, ArrowLeft, Check, Loader2 } from "lucide-react";
 
 /**
@@ -34,10 +35,6 @@ const capitalize = (s) => {
     .trim();
 };
 
-const SpeechRecognitionCtor =
-  typeof window !== "undefined"
-    ? window.SpeechRecognition || window.webkitSpeechRecognition
-    : null;
 
 export default function VoiceClientDialog({ open, onOpenChange, onComplete }) {
   const [stepIdx, setStepIdx] = useState(0);
@@ -59,7 +56,7 @@ export default function VoiceClientDialog({ open, onOpenChange, onComplete }) {
     };
   }, [open]);
 
-  const supported = !!SpeechRecognitionCtor;
+  const supported = speechSupported;
 
   const startListening = () => {
     if (!supported) {
@@ -68,11 +65,7 @@ export default function VoiceClientDialog({ open, onOpenChange, onComplete }) {
     }
     setTranscript("");
     try {
-      const rec = new SpeechRecognitionCtor();
-      rec.lang = "it-IT";
-      rec.interimResults = true;
-      rec.continuous = false;
-      rec.maxAlternatives = 1;
+      const rec = getRecognition({ interimResults: true });
 
       rec.onresult = (event) => {
         let text = "";

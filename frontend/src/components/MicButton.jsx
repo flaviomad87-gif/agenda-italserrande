@@ -1,24 +1,21 @@
 import { useRef, useState } from "react";
 import { Mic, MicOff } from "lucide-react";
 import { toast } from "sonner";
+import { getRecognition, speechSupported } from "../lib/speech";
 
-const Recognition = typeof window !== "undefined" ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 
 // Pulsante microfono: detta in italiano e aggiunge il testo al campo (dettatura del telefono)
 export default function MicButton({ onText, testId = "mic-button" }) {
   const [on, setOn] = useState(false);
   const rec = useRef(null);
-  if (!Recognition) return null;
+  if (!speechSupported) return null;
 
   const toggle = () => {
     if (on) {
       rec.current?.stop();
       return;
     }
-    const r = new Recognition();
-    r.lang = "it-IT";
-    r.interimResults = false;
-    r.continuous = false;
+    const r = getRecognition();
     r.onresult = (e) => {
       const text = Array.from(e.results).map((x) => x[0].transcript).join(" ").trim();
       if (text) onText(text);
