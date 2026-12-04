@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Printer, Loader2, FileDown } from "lucide-react";
+import { Printer, Loader2, FileDown, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { FORMATI, DPI } from "../lib/zebraLabel";
 
@@ -45,7 +45,8 @@ export default function ZebraStampa({ save, prova = false }) {
       if (!saved) return;
       const z = await import("../lib/zebraLabel");
       const fn = tipo === "zpl" ? z.scaricaZpl : z.scaricaEtichettaPdf;
-      if ((await fn(saved, formato, cfg.dpi)) === "downloaded") toast.message("File scaricato");
+      const esito = await fn(saved, formato, cfg.dpi, tipo === "share");
+      if (esito === "downloaded") toast.success("File scaricato: lo trovi in File → Download");
     } catch (err) {
       if (err?.name !== "AbortError") toast.error("Impossibile creare l'etichetta");
     } finally {
@@ -101,14 +102,17 @@ export default function ZebraStampa({ save, prova = false }) {
         </div>
       )}
       <button type="button" onClick={() => run("pdf")} disabled={!!busy} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-stone-900 text-sm font-semibold text-white disabled:opacity-60" data-testid={prova ? "zebra-prova-pdf" : "zebra-pdf"}>
-        {busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} {prova ? "Salva PDF etichetta di prova" : "Salva PDF targhetta"}
+        {busy === "pdf" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} {prova ? "Scarica PDF etichetta di prova" : "Scarica PDF targhetta"}
       </button>
       <button type="button" onClick={() => run("zpl")} disabled={!!busy} className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white text-sm font-semibold text-stone-800 disabled:opacity-60" data-testid={prova ? "zebra-prova-zpl" : "zebra-zpl"}>
-        {busy === "zpl" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />} File Zebra (.zpl)
+        {busy === "zpl" ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />} Scarica file Zebra (.zpl)
+      </button>
+      <button type="button" onClick={() => run("share")} disabled={!!busy} className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl text-xs font-semibold text-stone-600 hover:bg-stone-100 disabled:opacity-60" data-testid={prova ? "zebra-prova-share" : "zebra-share"}>
+        {busy === "share" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Share2 className="h-3.5 w-3.5" />} Invia il PDF a un'altra app
       </button>
       <p className="text-[11px] leading-snug text-stone-500">
-        Il PDF ha già la misura esatta dell'etichetta: su iPhone tocca "Salva su File" e poi aprilo con l'app Zebra; dal computer stampalo al 100% con il driver Zebra.
-        Se l'app Zebra non accetta il PDF, usa "File Zebra (.zpl)": app Zebra Printer Setup Utility → File → Invia alla stampante.
+        La Zebra non compare tra le stampanti dell'iPhone: scarica il file e stampalo dall'app Zebra. Il PDF ha già la misura esatta dell'etichetta.
+        Dal computer stampalo al 100% (senza adattare alla pagina) con il driver Zebra. Se l'app Zebra non accetta il PDF, usa il file .zpl.
       </p>
     </section>
   );

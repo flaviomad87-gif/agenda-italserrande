@@ -136,9 +136,9 @@ function toZpl({ cv, W, H }) {
   return `^XA^PW${W}^LL${H}^LH0,0^FO0,0^GFA,${row * H},${row * H},${row},${hex}^FS^PQ1^XZ\n`;
 }
 
-async function shareOrDownload(blob, name, type) {
+async function shareOrDownload(blob, name, type, share) {
   const file = new File([blob], name, { type });
-  if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+  if (share && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
     await navigator.share({ files: [file], title: name });
     return "shared";
   }
@@ -152,14 +152,14 @@ async function shareOrDownload(blob, name, type) {
 
 const nome = (d) => `Targhetta-${(d.fields?.matricola || `${d.numero || ""}-${d.anno || ""}`).replace(/[^\w-]+/g, "-")}`;
 
-export async function scaricaZpl(d, formato, dpi) {
+export async function scaricaZpl(d, formato, dpi, share = false) {
   const zpl = toZpl(await renderLabel(d, formato, dpi));
-  return shareOrDownload(new Blob([zpl], { type: "application/octet-stream" }), `${nome(d)}.zpl`, "application/octet-stream");
+  return shareOrDownload(new Blob([zpl], { type: "application/octet-stream" }), `${nome(d)}.zpl`, "application/octet-stream", share);
 }
 
-export async function scaricaEtichettaPdf(d, formato, dpi) {
+export async function scaricaEtichettaPdf(d, formato, dpi, share = false) {
   const { cv, wmm, hmm } = await renderLabel(d, formato, dpi);
   const doc = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: wmm > hmm ? "landscape" : "portrait", compress: true });
   doc.addImage(cv.toDataURL("image/png"), "PNG", 0, 0, wmm, hmm, undefined, "FAST");
-  return shareOrDownload(doc.output("blob"), `${nome(d)}-etichetta.pdf`, "application/pdf");
+  return shareOrDownload(doc.output("blob"), `${nome(d)}-etichetta.pdf`, "application/pdf", share);
 }
