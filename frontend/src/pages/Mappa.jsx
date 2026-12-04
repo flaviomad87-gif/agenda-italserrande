@@ -33,7 +33,7 @@ const loadLeaflet = () =>
     document.head.appendChild(s);
   }));
 
-export default function Mappa() {
+export default function Mappa({ embedded = false }) {
   const box = useRef(null);
   const map = useRef(null);
   const layer = useRef(null);
@@ -97,17 +97,19 @@ export default function Mappa() {
       return [c.geo.lat, c.geo.lng];
     });
     if (pts.length > 1) map.current.fitBounds(pts, { padding: [40, 40] });
-    else if (pts.length === 1) map.current.setView(pts[0], 15);
+    else if (pts.length === 1) map.current.setView(pts[0], 13);
   }, [visibili]);
 
   const toggle = (k) => setOn((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k]));
 
   return (
-    <div className="space-y-3 fade-in" data-testid="mappa-page">
-      <header>
-        <h1 className="font-display text-3xl font-bold text-stone-900">Mappa lavori</h1>
-        <p className="mt-1 text-sm text-stone-500">I lavori ancora da fare, sulla mappa di Roma.</p>
-      </header>
+    <div className="space-y-3 fade-in" data-testid={embedded ? "mappa-embedded" : "mappa-page"}>
+      {!embedded && (
+        <header>
+          <h1 className="font-display text-3xl font-bold text-stone-900">Mappa lavori</h1>
+          <p className="mt-1 text-sm text-stone-500">I lavori ancora da fare, sulla mappa di Roma.</p>
+        </header>
+      )}
       <>
           <div className="flex flex-wrap gap-2" data-testid="mappa-filtri">
             {CAT.map(([k, l, col]) => (
@@ -125,7 +127,7 @@ export default function Mappa() {
             ))}
           </div>
           <div className="relative overflow-hidden rounded-2xl border border-stone-200">
-            <div ref={box} className="relative z-0 h-[65vh] w-full bg-stone-100" data-testid="mappa-osm" />
+            <div ref={box} className={`relative z-0 w-full bg-stone-100 ${embedded ? "h-[45vh] sm:h-[420px]" : "h-[65vh]"}`} data-testid="mappa-osm" />
             {stato && (
               <div className="absolute inset-x-0 top-0 flex items-center justify-center gap-2 bg-white/90 py-2 text-sm text-stone-600" data-testid="mappa-stato">
                 <Loader2 className="h-4 w-4 animate-spin" /> {stato}

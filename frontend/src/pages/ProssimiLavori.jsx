@@ -8,10 +8,30 @@ import WeekAppointmentsDialog from "../components/WeekAppointmentsDialog";
 import VoiceClientDialog from "../components/VoiceClientDialog";
 import WhatsAppIcon from "../components/icons/WhatsAppIcon";
 import AppointmentBadge from "../components/AppointmentBadge";
-import { Plus, MapPin, Phone, FileText, Clock, CalendarCheck, ArrowRight, ArrowUp, ArrowDown, Printer, CalendarRange, Mic } from "lucide-react";
+import Mappa from "./Mappa";
+import { Plus, Map as MapIcon, ChevronDown, MapPin, Phone, FileText, Clock, CalendarCheck, ArrowRight, ArrowUp, ArrowDown, Printer, CalendarRange, Mic } from "lucide-react";
 import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { it } from "date-fns/locale";
+
+function MappaBox() {
+  const [open, setOpen] = useState(() => localStorage.getItem("prossimi-mappa") !== "0");
+  const toggle = () => setOpen((o) => (localStorage.setItem("prossimi-mappa", o ? "0" : "1"), !o));
+  return (
+    <section className="rounded-2xl border border-stone-200/60 bg-white p-3 shadow-sm sm:p-4" data-testid="prossimi-mappa">
+      <button type="button" onClick={toggle} className="flex w-full items-center justify-between gap-2 text-left" data-testid="prossimi-mappa-toggle">
+        <span className="flex items-center gap-2 font-display text-lg font-bold text-stone-900">
+          <MapIcon className="h-5 w-5 text-[#0047AB]" /> Mappa dei lavori a Roma
+        </span>
+        <span className="flex items-center gap-1 text-xs font-semibold text-stone-500">
+          {open ? "Nascondi" : "Mostra"}
+          <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
+        </span>
+      </button>
+      {open && <div className="mt-3"><Mappa embedded /></div>}
+    </section>
+  );
+}
 
 const formatPlannedDate = (iso) => {
   if (!iso) return "Senza data";
@@ -159,6 +179,8 @@ export default function ProssimiLavori() {
           Tutti i lavori da fare. Usa ↑ ↓ per ordinarli come preferisci. Quando li esegui, vanno automaticamente nell&apos;agenda del giorno con la scheda compilata.
         </p>
       </header>
+
+      <MappaBox />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <div className="rounded-2xl border border-stone-200/60 bg-white p-4 shadow-sm">
