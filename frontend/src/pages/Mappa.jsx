@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, Loader2, Navigation } from "lucide-react";
 import { api } from "../lib/api";
 
-const KEY = process.env.REACT_APP_GOOGLE_MAPS_API_KEY;
-const ROMA = { lat: 41.9028, lng: 12.4964 };
+const ROMA = [41.9028, 12.4964];
+const CDN = "https://unpkg.com/leaflet@1.9.4/dist/leaflet";
 
 const CAT = [
   ["prossimi", "Prossimi", "#4A5D23"],
@@ -16,58 +16,55 @@ const esc = (t) => String(t || "").replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "
 const query = (c) => (/roma/i.test(c.address) ? c.address : `${c.address}, Roma`);
 
 let loader;
-const loadGoogle = () =>
+const loadLeaflet = () =>
   (loader ||= new Promise((ok, ko) => {
-    if (window.google?.maps) return ok(window.google.maps);
-    window.__gmReady = () => ok(window.google.maps);
+    if (window.L) return ok(window.L);
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = `${CDN}.css`;
+    document.head.appendChild(css);
     const s = document.createElement("script");
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${KEY}&language=it&region=IT&callback=__gmReady`;
-    s.async = true;
-    s.onerror = ko;
+    s.src = `${CDN}.js`;
+    s.onload = () => ok(window.L);
+    s.onerror = () => {
+      loader = null;
+      ko(new Error("leaflet"));
+    };
     document.head.appendChild(s);
   }));
-
-function geocode(gm, address) {
-  return new Promise((ok) =>
-    new gm.Geocoder().geocode({ address, region: "it" }, (res, st) => ok(st === "OK" ? res[0].geometry.location.toJSON() : null)),
-  );
-}
 
 export default function Mappa() {
   const box = useRef(null);
   const map = useRef(null);
-  const marks = useRef([]);
-  const info = useRef(null);
+  const layer = useRef(null);
   const [items, setItems] = useState([]);
   const [on, setOn] = useState(CAT.map(([k]) => k));
   const [stato, setStato] = useState("Caricamento…");
   const [nonTrovati, setNonTrovati] = useState([]);
 
   useEffect(() => {
-    if (!KEY) return setStato("");
     let vivo = true;
     (async () => {
       try {
-        const [gm, { data }] = await Promise.all([loadGoogle(), api.get("/clients/mappa")]);
+        const [L, { data }] = await Promise.all([loadLeaflet(), api.get("/clients/mappa")]);
         if (!vivo) return;
-        map.current = new gm.Map(box.current, { center: ROMA, zoom: 11, gestureHandling: "greedy", mapTypeControl: false, streetViewControl: false, fullscreenControl: false });
-        info.current = new gm.InfoWindow();
+        map.current = L.map(box.current, { zoomControl: true }).setView(ROMA, 11);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          attribution: "&copy; OpenStreetMap",
+        }).addTo(map.current);
+        layer.current = L.layerGroup().addTo(map.current);
         const out = [];
         const persi = [];
         for (const [i, c] of data.entries()) {
-          const q = query(c);
-          let geo = c.geo?.q === q ? c.geo : null;
+          let geo = c.geo?.q === query(c) ? c.geo : null;
           if (!geo) {
             setStato(`Cerco gli indirizzi… ${i + 1}/${data.length}`);
-            const p = await geocode(gm, q);
-            if (p) {
-              geo = { ...p, q };
-              api.put(`/clients/${c.id}/geo`, geo).catch(() => {});
-            }
+            geo = (await api.post(`/clients/${c.id}/geocode`).catch(() => ({ data: {} }))).data.geo;
           }
+          if (!vivo) return;
           if (geo) out.push({ ...c, geo });
           else persi.push(c);
-          if (!vivo) return;
         }
         setItems(out);
         setNonTrovati(persi);
@@ -78,36 +75,29 @@ export default function Mappa() {
     })();
     return () => {
       vivo = false;
+      map.current?.remove();
+      map.current = null;
     };
   }, []);
 
   const visibili = useMemo(() => items.filter((c) => on.includes(catOf(c))), [items, on]);
 
   useEffect(() => {
-    const gm = window.google?.maps;
-    if (!gm || !map.current) return;
-    marks.current.forEach((m) => m.setMap(null));
-    const bounds = new gm.LatLngBounds();
-    marks.current = visibili.map((c) => {
+    const L = window.L;
+    if (!L || !map.current) return;
+    layer.current.clearLayers();
+    const pts = visibili.map((c) => {
       const color = CAT.find(([k]) => k === catOf(c))[2];
-      const m = new gm.Marker({
-        position: c.geo,
-        map: map.current,
-        title: c.name,
-        icon: { path: gm.SymbolPath.CIRCLE, scale: 9, fillColor: color, fillOpacity: 1, strokeColor: "#fff", strokeWeight: 2 },
-      });
-      m.addListener("click", () => {
-        const nav = `https://www.google.com/maps/dir/?api=1&destination=${c.geo.lat},${c.geo.lng}`;
-        info.current.setContent(
-          `<div style="font-family:sans-serif;max-width:220px"><b>${esc(c.name)}</b><br>${esc(c.address)}${c.phone ? `<br>Tel. ${esc(c.phone)}` : ""}<br><a href="${nav}" target="_blank" rel="noopener">Portami qui</a></div>`,
-        );
-        info.current.open({ map: map.current, anchor: m });
-      });
-      bounds.extend(c.geo);
-      return m;
+      const nav = `https://www.google.com/maps/dir/?api=1&destination=${c.geo.lat},${c.geo.lng}`;
+      L.circleMarker([c.geo.lat, c.geo.lng], { radius: 9, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 })
+        .bindPopup(
+          `<div style="font-family:sans-serif;max-width:220px"><b>${esc(c.name)}</b><br>${esc(c.address)}${c.phone ? `<br>Tel. <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ""}<br><a href="${nav}" target="_blank" rel="noopener" style="font-weight:600">Portami qui</a></div>`,
+        )
+        .addTo(layer.current);
+      return [c.geo.lat, c.geo.lng];
     });
-    if (visibili.length > 1) map.current.fitBounds(bounds, 40);
-    else if (visibili.length === 1) map.current.setCenter(visibili[0].geo);
+    if (pts.length > 1) map.current.fitBounds(pts, { padding: [40, 40] });
+    else if (pts.length === 1) map.current.setView(pts[0], 15);
   }, [visibili]);
 
   const toggle = (k) => setOn((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k]));
@@ -118,12 +108,7 @@ export default function Mappa() {
         <h1 className="font-display text-3xl font-bold text-stone-900">Mappa lavori</h1>
         <p className="mt-1 text-sm text-stone-500">I lavori ancora da fare, sulla mappa di Roma.</p>
       </header>
-      {!KEY ? (
-        <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" data-testid="mappa-no-key">
-          Manca la chiave di Google Maps: la mappa sarà attiva appena viene inserita.
-        </p>
-      ) : (
-        <>
+      <>
           <div className="flex flex-wrap gap-2" data-testid="mappa-filtri">
             {CAT.map(([k, l, col]) => (
               <button
@@ -140,7 +125,7 @@ export default function Mappa() {
             ))}
           </div>
           <div className="relative overflow-hidden rounded-2xl border border-stone-200">
-            <div ref={box} className="h-[65vh] w-full bg-stone-100" data-testid="mappa-google" />
+            <div ref={box} className="relative z-0 h-[65vh] w-full bg-stone-100" data-testid="mappa-osm" />
             {stato && (
               <div className="absolute inset-x-0 top-0 flex items-center justify-center gap-2 bg-white/90 py-2 text-sm text-stone-600" data-testid="mappa-stato">
                 <Loader2 className="h-4 w-4 animate-spin" /> {stato}
@@ -165,8 +150,7 @@ export default function Mappa() {
           <p className="flex items-center gap-3 text-xs text-stone-500">
             <span className="inline-flex items-center gap-1"><Navigation className="h-3.5 w-3.5" /> Tocca un punto per vedere cliente, indirizzo e "Portami qui"</span>
           </p>
-        </>
-      )}
+      </>
     </div>
   );
 }

@@ -1,10 +1,12 @@
-from pydantic import BaseModel
 """Endpoint clienti (lavori/preventivi): CRUD + backlog + saldi + ricerca."""
+import asyncio
 import re
 from datetime import datetime, timezone
 from typing import List, Optional
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel
 
 from db import db
 from firebase_auth import get_current_user
@@ -75,6 +77,38 @@ async def set_client_geo(client_id: str, g: GeoIn, user=Depends(get_current_user
     if not r.matched_count:
         raise HTTPException(status_code=404, detail="Lavoro non trovato")
     return {"ok": True}
+
+
+_geo_lock = asyncio.Lock()
+
+
+@router.post("/clients/{client_id}/geocode")
+async def geocode_client(client_id: str, user=Depends(get_current_user)):
+    """Cerca l'indirizzo su OpenStreetMap (Nominatim) e lo salva sul lavoro."""
+    c = await db.clients.find_one({"id": client_id, "user_id": user["uid"]}, {"_id": 0, "address": 1, "geo": 1})
+    if not c:
+        raise HTTPException(status_code=404, detail="Lavoro non trovato")
+    addr = (c.get("address") or "").strip()
+    q = addr if re.search(r"roma", addr, re.I) else f"{addr}, Roma"
+    if (c.get("geo") or {}).get("q") == q:
+        return {"geo": c["geo"]}
+    async with _geo_lock:
+        try:
+            async with httpx.AsyncClient(timeout=12) as h:
+                r = await h.get(
+                    "https://nominatim.openstreetmap.org/search",
+                    params={"format": "json", "limit": 1, "countrycodes": "it", "q": q},
+                    headers={"User-Agent": "AgendaItalserrande/1.0 (italserrande@libero.it)", "Accept-Language": "it"},
+                )
+            res = r.json() if r.status_code == 200 else []
+        except (httpx.HTTPError, ValueError):
+            res = []
+        await asyncio.sleep(1.1)
+    if not res:
+        return {"geo": None}
+    geo = {"lat": float(res[0]["lat"]), "lng": float(res[0]["lon"]), "q": q}
+    await db.clients.update_one({"id": client_id, "user_id": user["uid"]}, {"$set": {"geo": geo}})
+    return {"geo": geo}
 
 
 @router.get("/clients/pending", response_model=List[Client])
