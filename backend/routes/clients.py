@@ -1,3 +1,4 @@
+from pydantic import BaseModel
 """Endpoint clienti (lavori/preventivi): CRUD + backlog + saldi + ricerca."""
 import re
 from datetime import datetime, timezone
@@ -50,6 +51,30 @@ async def list_clients(
         q["date"] = {"$regex": f"^{month}"}
     docs = await db.clients.find(q, {"_id": 0}).sort("created_at", 1).to_list(2000)
     return docs
+
+
+class GeoIn(BaseModel):
+    lat: float
+    lng: float
+    q: str
+
+
+@router.get("/clients/mappa")
+async def clients_map(user=Depends(get_current_user)):
+    """Lavori ancora da fare (non eseguiti) con indirizzo, per la mappa."""
+    fields = {"_id": 0, "id": 1, "name": 1, "address": 1, "phone": 1, "date": 1, "pending": 1,
+              "awaiting_materials": 1, "to_quote": 1, "appointment_at": 1, "geo": 1}
+    return await db.clients.find(
+        {"user_id": user["uid"], "status": {"$ne": "lavoro_eseguito"}, "address": {"$nin": ["", None]}}, fields
+    ).to_list(3000)
+
+
+@router.put("/clients/{client_id}/geo")
+async def set_client_geo(client_id: str, g: GeoIn, user=Depends(get_current_user)):
+    r = await db.clients.update_one({"id": client_id, "user_id": user["uid"]}, {"$set": {"geo": g.model_dump()}})
+    if not r.matched_count:
+        raise HTTPException(status_code=404, detail="Lavoro non trovato")
+    return {"ok": True}
 
 
 @router.get("/clients/pending", response_model=List[Client])

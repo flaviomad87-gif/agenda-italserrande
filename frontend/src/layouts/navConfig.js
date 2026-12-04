@@ -21,6 +21,7 @@ import {
   FolderCheck,
   UserPlus,
   Bot,
+  MapPin,
 } from "lucide-react";
 
 // Le 4 aree dell'agenda: ogni pagina appartiene a una sola area
@@ -43,6 +44,7 @@ export const AREAS = [
       { to: "/in-attesa", label: "In attesa", icon: Hourglass, testId: "nav-in-attesa", badgeKey: "awaiting" },
       { to: "/da-preventivare", label: "Preventivi", icon: FileText, testId: "nav-da-preventivare", badgeKey: "to_quote" },
       { to: "/da-fatturare", label: "Da fatturare", icon: FilePlus, testId: "nav-da-fatturare", badgeKey: "to_invoice" },
+      { to: "/mappa", label: "Mappa", icon: MapPin, testId: "nav-mappa" },
     ],
     extra: ["/preventivi/"],
   },

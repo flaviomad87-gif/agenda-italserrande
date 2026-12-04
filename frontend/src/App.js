@@ -25,6 +25,7 @@ const Fornitori = lazy(() => import("./pages/Fornitori"));
 const Magazzino = lazy(() => import("./pages/Magazzino"));
 const Rilievi = lazy(() => import("./pages/Rilievi"));
 const Documenti = lazy(() => import("./pages/Documenti"));
+const Mappa = lazy(() => import("./pages/Mappa"));
 const Contratti = lazy(() => import("./pages/Contratti"));
 const Assistente = lazy(() => import("./pages/Assistente"));
 const ImpiantoPubblico = lazy(() => import("./pages/ImpiantoPubblico"));
@@ -92,6 +93,7 @@ function App() {
                 <Route path="/magazzino" element={<Magazzino />} />
                 <Route path="/rilievi" element={<Rilievi />} />
                 <Route path="/documenti" element={<Documenti />} />
+                <Route path="/mappa" element={<Mappa />} />
                 <Route path="/contratti" element={<Contratti />} />
                 <Route path="/assistente" element={<Assistente />} />
                 <Route path="/preventivi/:id" element={<QuoteEditor />} />
