@@ -54,19 +54,17 @@ export default function Mappa({ embedded = false }) {
           attribution: "&copy; OpenStreetMap",
         }).addTo(map.current);
         layer.current = L.layerGroup().addTo(map.current);
-        const out = [];
-        const persi = [];
-        for (const [i, c] of data.entries()) {
-          let geo = c.geo?.q === query(c) ? c.geo : null;
-          if (!geo) {
-            setStato(`Cerco gli indirizzi… ${i + 1}/${data.length}`);
-            geo = (await api.post(`/clients/${c.id}/geocode`).catch(() => ({ data: {} }))).data.geo;
-          }
+        const noto = (c) => c.geo?.q === query(c);
+        setItems(data.filter((c) => noto(c) && !c.geo.miss));
+        const persi = data.filter((c) => noto(c) && c.geo.miss);
+        const daCercare = data.filter((c) => !noto(c));
+        for (const [i, c] of daCercare.entries()) {
+          setStato(`Cerco i nuovi indirizzi… ${i + 1}/${daCercare.length}`);
+          const geo = (await api.post(`/clients/${c.id}/geocode`).catch(() => ({ data: {} }))).data.geo;
           if (!vivo) return;
-          if (geo) out.push({ ...c, geo });
+          if (geo) setItems((o) => [...o, { ...c, geo }]);
           else persi.push(c);
         }
-        setItems(out);
         setNonTrovati(persi);
         setStato("");
       } catch {
@@ -96,9 +94,10 @@ export default function Mappa({ embedded = false }) {
         .addTo(layer.current);
       return [c.geo.lat, c.geo.lng];
     });
+    if (stato) return;
     if (pts.length > 1) map.current.fitBounds(pts, { padding: [40, 40] });
     else if (pts.length === 1) map.current.setView(pts[0], 13);
-  }, [visibili]);
+  }, [visibili, stato]);
 
   const toggle = (k) => setOn((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k]));
 
@@ -130,7 +129,7 @@ export default function Mappa({ embedded = false }) {
             <div ref={box} className={`relative z-0 w-full bg-stone-100 ${embedded ? "h-[45vh] sm:h-[420px]" : "h-[65vh]"}`} data-testid="mappa-osm" />
             {stato && (
               <div className="absolute inset-x-0 top-0 flex items-center justify-center gap-2 bg-white/90 py-2 text-sm text-stone-600" data-testid="mappa-stato">
-                <Loader2 className="h-4 w-4 animate-spin" /> {stato}
+                {!stato.startsWith("Impossibile") && <Loader2 className="h-4 w-4 animate-spin" />} {stato}
               </div>
             )}
           </div>

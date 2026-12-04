@@ -67,7 +67,13 @@ async def clients_map(user=Depends(get_current_user)):
     fields = {"_id": 0, "id": 1, "name": 1, "address": 1, "phone": 1, "date": 1, "pending": 1,
               "awaiting_materials": 1, "to_quote": 1, "appointment_at": 1, "geo": 1}
     return await db.clients.find(
-        {"user_id": user["uid"], "status": {"$ne": "lavoro_eseguito"}, "address": {"$nin": ["", None]}}, fields
+        {
+            "user_id": user["uid"],
+            "status": {"$ne": "lavoro_eseguito"},
+            "address": {"$nin": ["", None]},
+            "$or": [{"pending": True}, {"date": {"$gte": datetime.now(timezone.utc).strftime("%Y-%m-%d")}}],
+        },
+        fields,
     ).to_list(3000)
 
 
@@ -91,7 +97,7 @@ async def geocode_client(client_id: str, user=Depends(get_current_user)):
     addr = (c.get("address") or "").strip()
     q = addr if re.search(r"roma", addr, re.I) else f"{addr}, Roma"
     if (c.get("geo") or {}).get("q") == q:
-        return {"geo": c["geo"]}
+        return {"geo": None if c["geo"].get("miss") else c["geo"]}
     async with _geo_lock:
         try:
             async with httpx.AsyncClient(timeout=12) as h:
@@ -100,11 +106,14 @@ async def geocode_client(client_id: str, user=Depends(get_current_user)):
                     params={"format": "json", "limit": 1, "countrycodes": "it", "q": q},
                     headers={"User-Agent": "AgendaItalserrande/1.0 (italserrande@libero.it)", "Accept-Language": "it"},
                 )
-            res = r.json() if r.status_code == 200 else []
+            r_ok = r.status_code == 200
+            res = r.json() if r_ok else []
         except (httpx.HTTPError, ValueError):
-            res = []
+            r_ok, res = False, []
         await asyncio.sleep(1.1)
     if not res:
+        if r_ok:
+            await db.clients.update_one({"id": client_id, "user_id": user["uid"]}, {"$set": {"geo": {"q": q, "miss": True}}})
         return {"geo": None}
     geo = {"lat": float(res[0]["lat"]), "lng": float(res[0]["lon"]), "q": q}
     await db.clients.update_one({"id": client_id, "user_id": user["uid"]}, {"$set": {"geo": geo}})
