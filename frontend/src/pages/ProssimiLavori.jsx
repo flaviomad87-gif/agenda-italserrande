@@ -14,7 +14,7 @@ import { toast } from "sonner";
 import { format, parseISO } from "date-fns";
 import { it } from "date-fns/locale";
 
-function MappaBox() {
+function MappaBox({ refresh }) {
   const [open, setOpen] = useState(() => localStorage.getItem("prossimi-mappa") !== "0");
   const toggle = () => setOpen((o) => (localStorage.setItem("prossimi-mappa", o ? "0" : "1"), !o));
   return (
@@ -28,7 +28,7 @@ function MappaBox() {
           <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
         </span>
       </button>
-      {open && <div className="mt-3"><Mappa embedded /></div>}
+      {open && <div className="mt-3"><Mappa key={refresh} embedded /></div>}
     </section>
   );
 }
@@ -180,7 +180,7 @@ export default function ProssimiLavori() {
         </p>
       </header>
 
-      <MappaBox />
+      <MappaBox refresh={items.map((c) => `${c.id}:${c.address}`).join("|")} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <div className="rounded-2xl border border-stone-200/60 bg-white p-4 shadow-sm">

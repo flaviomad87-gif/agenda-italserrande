@@ -26,8 +26,13 @@ export default function MicButton({ onText, testId = "mic-button" }) {
     };
     r.onend = () => setOn(false);
     rec.current = r;
-    setOn(true);
-    r.start();
+    try {
+      r.start();
+      setOn(true);
+    } catch {
+      setOn(false);
+      toast.error("Dettatura non disponibile, riprova");
+    }
   };
 
   return (

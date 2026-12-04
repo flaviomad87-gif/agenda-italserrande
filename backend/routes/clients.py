@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from typing import List, Optional
 
 import httpx
+from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
 
@@ -71,7 +72,7 @@ async def clients_map(user=Depends(get_current_user)):
             "user_id": user["uid"],
             "status": {"$ne": "lavoro_eseguito"},
             "address": {"$nin": ["", None]},
-            "$or": [{"pending": True}, {"date": {"$gte": datetime.now(timezone.utc).strftime("%Y-%m-%d")}}],
+            "$or": [{"pending": True}, {"date": {"$gte": datetime.now(ZoneInfo("Europe/Rome")).strftime("%Y-%m-%d")}}],
         },
         fields,
     ).to_list(3000)
@@ -111,9 +112,10 @@ async def geocode_client(client_id: str, user=Depends(get_current_user)):
         except (httpx.HTTPError, ValueError):
             r_ok, res = False, []
         await asyncio.sleep(1.1)
+    if not r_ok:
+        return {"geo": None, "error": True}
     if not res:
-        if r_ok:
-            await db.clients.update_one({"id": client_id, "user_id": user["uid"]}, {"$set": {"geo": {"q": q, "miss": True}}})
+        await db.clients.update_one({"id": client_id, "user_id": user["uid"]}, {"$set": {"geo": {"q": q, "miss": True}}})
         return {"geo": None}
     geo = {"lat": float(res[0]["lat"]), "lng": float(res[0]["lon"]), "q": q}
     await db.clients.update_one({"id": client_id, "user_id": user["uid"]}, {"$set": {"geo": geo}})

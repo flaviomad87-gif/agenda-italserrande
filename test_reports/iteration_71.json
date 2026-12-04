@@ -1,0 +1,45 @@
+{
+  "summary": "Tested backend and frontend for map, Zebra, microphone and a regression pass. Backend: 7/7 pytest pass (test_iter71_mappa_geocode.py). /clients/mappa returns only jobs that are not done, have an address, and are pending or dated today or later (past agenda jobs, jobs without address and status lavoro_eseguito are excluded). Geocode with Nominatim works (Via Tuscolana 500 found inside Rome bbox), and the second call is instant from cache. A miss saves {q, miss:true} and the next call is instant with geo null. Changing the address triggers a new lookup. Other users get 404. Auth is required. PUT /geo works and validates with 422. Frontend (localhost:3000, desktop 1920 and mobile 390): the map embedded in /prossimi-lavori and the /mappa page load Leaflet. 3 markers for 4 valid jobs (2 share the same address); the old past job is correctly absent. mappa-stato shows progress 'Cerco i nuovi indirizzi… n/4'. mappa-non-trovati lists the invalid address. The popup shows name, address and a 'Portami qui' Google Maps directions link. Solo prossimi/Tutti and single filters work, are saved in localStorage 'mappa-filtri' and survive reload. The prossimi-mappa toggle Nascondi/Mostra is saved and survives reload. No horizontal overflow on mobile; the bottom nav and sheet stay above the map. Zebra: zebra-prova-pdf, zebra-prova-zpl, zebra-pdf and zebra-zpl all trigger a direct Playwright download with navigator.share mocked: share was NOT called, and the toast 'File scaricato: lo trovi in File → Download' appears. zebra-prova-share calls navigator.share and does not download (correct). PDF page sizes are exact: 80x60, 100x50 and custom 60x90 mm ('Altra misura…' shows the larghezza/altezza fields). ZPL starts with ^XA and ends with ^XZ; ^PW/^LL are 640x480 @203 dpi, 952x709 @300 dpi and 800x400 for 100x50. Microphone: Chromium has webkitSpeechRecognition. clienti-search-voice, voice-add-button → voice-mic-button and chat-mic all click without JS errors or crash; chat-mic toggles Detta/Ferma dettatura. Regression: 16 main routes load with 0 console errors and 0 page errors (apart from the dev WDS websocket). The assistant panel opens on desktop and mobile with credito-pill '$ ?' (new user). The full pratica PDF (fascicolo) downloads. NOT TESTED: the quote editor zoom, because quotes live in the user's external Firestore 'Preventivi' project and need the user's credentials. No critical bugs found.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "GET /api/clients/mappa", "issue": "'today' is computed in UTC (datetime.now(timezone.utc)). Between 00:00 and 01:00/02:00 Italian time, yesterday's agenda jobs still appear. Use the Europe/Rome zone."},
+      {"endpoint": "POST /api/clients/{id}/geocode", "issue": "A transient Nominatim error (429/timeout) returns geo null without saving a miss (correct). However the frontend lists that job under 'Indirizzi non trovati' with the advice 'Correggi l'indirizzo', which is misleading when it was only a network problem. Consider returning {geo:null, error:true} and showing 'riprova più tardi'."},
+      {"endpoint": "POST /api/clients/{id}/geocode", "issue": "The global asyncio.Lock plus 1.1s sleep serialises lookups for all users. The first map load with many new addresses (e.g. 50) takes more than 1 minute, because the frontend loop is sequential. It is acceptable because results are cached, but worth knowing."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "zebraLabel.js renderLabel", "issue": "The 'Alimentazione:' label touches its value with no gap ('Alimentazione:230 V ~ 50 Hz') on the 80x60 and 60x90 formats. vx = 23+(fs-2.4)*5 is too small for the longest bold label at fs=2.8. Compute vx from ctx.measureText of the longest label plus 1.5 mm.", "selector": "zebra-prova-pdf", "priority": "LOW"},
+      {"component": "Mappa markers", "issue": "Jobs at the same address (e.g. an 'In attesa' job and an 'In agenda' job at Viale Marconi 50) sit exactly on top of each other: only 1 marker is visible and the other cannot be clicked. Add a small offset/jitter for identical coordinates, or a combined popup listing all jobs at that point.", "selector": "path.leaflet-interactive", "priority": "LOW"},
+      {"component": "MicButton / speech.js", "issue": "In MicButton, r.start() is not in a try/catch (VoiceSearchButton and VoiceClientDialog have one). If the shared instance has been start()ed but its 'start' event has not fired yet (busy still false) and another mic is pressed, getRecognition reuses the same instance: it clears the first component's handlers, so that button stays red/pulsing, and start() throws an uncaught InvalidStateError. It is a narrow race; wrap the call in try/catch → setOn(false) + toast.", "selector": "chat-mic", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Embedded map in Prossimi", "issue": "The map loads data only on mount. A job added or edited from the same page (Nuovo lavoro / Voce) does not appear on the map until you reload or toggle Nascondi/Mostra.", "affected_selectors": ["prossimi-mappa"]}
+    ],
+    "design_issues": [
+      {"screen": "Prossimi lavori mobile 390", "issues": ["The embedded map is open by default at 45vh plus filters, which pushes the job list below the fold. Consider making it collapsed by default on mobile, or a smaller height."]},
+      {"screen": "PraticaDialog Zebra (mobile)", "issues": ["The DPI select text is truncated: '203 dpi (standard'."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter71_mappa_geocode.py", "/app/backend/tests/iter71_setup.py", "/app/test_reports/pytest/pytest_iter71.xml"],
+  "action_items": [
+    "Optional: use the Europe/Rome date in /clients/mappa",
+    "Optional: tell a transient geocode error apart from 'indirizzo non trovato' in the UI",
+    "Optional: offset overlapping markers at the same address",
+    "Optional: widen the value column in the Zebra label so 'Alimentazione:' does not touch its value",
+    "Optional: add try/catch around r.start() in MicButton",
+    "Optional: refresh the embedded map after creating or editing a job"
+  ],
+  "critical_code_review_comments": [
+    "clients.py geocode: q = addr + ', Roma' unless the address matches /roma/i, so 'Romagna' or 'Via Romana' skip the city suffix. Minor.",
+    "MicButton has no unmount cleanup: if the dialog closes during dictation, onText runs on an unmounted form. It is harmless, but should stop on unmount like VoiceSearchButton.",
+    "The PraticaDialog fascicolo 'Tutta la documentazione' still uses sharePdf (share sheet on iPhone). That is intended for normal PDFs; only Zebra was changed to download."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter71_mappa_geocode.py", "/app/backend/tests/iter71_setup.py"],
+  "success_rate": {"backend": "100% (7/7)", "frontend": "100% of tested flows (quote editor zoom not reachable)"},
+  "seed_data_creation": "Ephemeral Firebase users testuser+iter71...@italserrande.test. The TEST_I71 jobs and the 3 pratiche created were all deleted by id, and the Firebase accounts were deleted. The auto-seeded employees (Alfonso Pomponio/Bruno Pucci) remain in the DB for those deleted uids.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use http://localhost:3000 for the UI; the API goes to the external URL. iter71_setup.py setup|teardown creates a user with 5 map jobs. Nominatim: Via Tuscolana 500 and Viale Marconi 50 are found; Xyzzzq qwerty 99999 is a miss. To verify download vs share for Zebra, mock navigator.share/canShare with an init script. Quotes need the external Preventivi Firestore login, so they are not testable."
+}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MapPin, Loader2, Navigation } from "lucide-react";
 import { api } from "../lib/api";
+import { toast } from "sonner";
 
 const ROMA = [41.9028, 12.4964];
 const CDN = "https://unpkg.com/leaflet@1.9.4/dist/leaflet";
@@ -67,15 +68,18 @@ export default function Mappa({ embedded = false }) {
         setItems(data.filter((c) => noto(c) && !c.geo.miss));
         const persi = data.filter((c) => noto(c) && c.geo.miss);
         const daCercare = data.filter((c) => !noto(c));
+        let errori = 0;
         for (const [i, c] of daCercare.entries()) {
           setStato(`Cerco i nuovi indirizzi… ${i + 1}/${daCercare.length}`);
-          const geo = (await api.post(`/clients/${c.id}/geocode`).catch(() => ({ data: {} }))).data.geo;
+          const r = (await api.post(`/clients/${c.id}/geocode`).catch(() => ({ data: { error: true } }))).data;
           if (!vivo) return;
-          if (geo) setItems((o) => [...o, { ...c, geo }]);
+          if (r.geo) setItems((o) => [...o, { ...c, geo: r.geo }]);
+          else if (r.error) errori += 1;
           else persi.push(c);
         }
         setNonTrovati(persi);
         setStato("");
+        if (errori) toast.message(`${errori} indirizzi non cercati per un problema di rete: riprovo alla prossima apertura`);
       } catch {
         if (vivo) setStato("Impossibile caricare la mappa. Controlla la connessione.");
       }
@@ -93,15 +97,24 @@ export default function Mappa({ embedded = false }) {
     const L = window.L;
     if (!L || !map.current) return;
     layer.current.clearLayers();
-    const pts = visibili.map((c) => {
-      const color = CAT.find(([k]) => k === catOf(c))[2];
-      const nav = `https://www.google.com/maps/dir/?api=1&destination=${c.geo.lat},${c.geo.lng}`;
-      L.circleMarker([c.geo.lat, c.geo.lng], { radius: 9, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 })
+    const gruppi = new Map();
+    visibili.forEach((c) => {
+      const k = `${c.geo.lat.toFixed(5)},${c.geo.lng.toFixed(5)}`;
+      gruppi.set(k, [...(gruppi.get(k) || []), c]);
+    });
+    const pts = [...gruppi.values()].map((g) => {
+      const { lat, lng } = g[0].geo;
+      const color = CAT.find(([k]) => k === catOf(g[0]))[2];
+      const nav = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+      const righe = g
+        .map((c) => `<b>${esc(c.name)}</b>${c.phone ? ` · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ""}`)
+        .join("<br>");
+      L.circleMarker([lat, lng], { radius: g.length > 1 ? 11 : 9, color: "#fff", weight: 2, fillColor: color, fillOpacity: 1 })
         .bindPopup(
-          `<div style="font-family:sans-serif;max-width:220px"><b>${esc(c.name)}</b><br>${esc(c.address)}${c.phone ? `<br>Tel. <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ""}<br><a href="${nav}" target="_blank" rel="noopener" style="font-weight:600">Portami qui</a></div>`,
+          `<div style="font-family:sans-serif;max-width:240px">${g.length > 1 ? `<div style="font-size:11px;color:#78716c">${g.length} lavori qui</div>` : ""}${righe}<br>${esc(g[0].address)}<br><a href="${nav}" target="_blank" rel="noopener" style="font-weight:600">Portami qui</a></div>`,
         )
         .addTo(layer.current);
-      return [c.geo.lat, c.geo.lng];
+      return [lat, lng];
     });
     if (stato) return;
     if (pts.length > 1) map.current.fitBounds(pts, { padding: [40, 40] });
@@ -145,7 +158,7 @@ export default function Mappa({ embedded = false }) {
           </div>
           <p className="text-[11px] text-stone-400">Tocca un colore per accenderlo o spegnerlo: la scelta resta salvata.</p>
           <div className="relative overflow-hidden rounded-2xl border border-stone-200">
-            <div ref={box} className={`relative z-0 w-full bg-stone-100 ${embedded ? "h-[45vh] sm:h-[420px]" : "h-[65vh]"}`} data-testid="mappa-osm" />
+            <div ref={box} className={`relative z-0 w-full bg-stone-100 ${embedded ? "h-[34vh] sm:h-[420px]" : "h-[65vh]"}`} data-testid="mappa-osm" />
             {stato && (
               <div className="absolute inset-x-0 top-0 flex items-center justify-center gap-2 bg-white/90 py-2 text-sm text-stone-600" data-testid="mappa-stato">
                 {!stato.startsWith("Impossibile") && <Loader2 className="h-4 w-4 animate-spin" />} {stato}

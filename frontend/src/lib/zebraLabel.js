@@ -4,7 +4,7 @@ import { targhettaRows } from "./praticaPdf";
 
 export const FORMATI = ["60x40", "70x40", "70x50", "76x51", "80x40", "80x50", "80x60", "90x60", "100x50", "100x60", "100x70", "100x75", "100x100", "100x150", "102x51", "102x76", "102x102", "104x74"].map((f) => [f, f.replace("x", " x ") + " mm"]);
 export const DPI = [
-  ["203", "203 dpi (standard)"],
+  ["203", "203 dpi"],
   ["300", "300 dpi"],
 ];
 
@@ -88,7 +88,8 @@ async function renderLabel(d, formato, dpi) {
   const rows = targhettaRows(d);
   const step = (hmm - 22) / rows.length;
   const fs = Math.min(2.8, step * 0.55);
-  const vx = 23 + (fs - 2.4) * 5;
+  font(fs);
+  const vx = 4 + Math.max(...rows.map(([l]) => ctx.measureText(`${l}:`).width)) + 1.5;
   rows.forEach(([l, v], i) => {
     const y = 18.6 + i * step;
     font(fs);
