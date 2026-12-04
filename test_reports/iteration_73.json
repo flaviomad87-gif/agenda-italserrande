@@ -1,0 +1,19 @@
+{
+  "summary": "Frontend retest of the iter72 map fixes on localhost:3000, at 1920 and 390. All 6 items PASS. (1) Loaded /prossimi-lavori 8 times on desktop and 8 times on mobile 390, plus back/forward between /mappa and /prossimi-lavori, and fast Hide/Show toggling: 0 pageerror events, no '_leaflet_pos' or 'Script error.', and no dev overlay. (2) Reorder with ↑/↓ (3 clicks, 6 PUT /pending/reorder calls) made 0 GET /clients/mappa calls, so the map did not reload. (3) Edited a job's address from Via Flaminia 300 to Via Salaria 400 via client-save-button. Calls in order: PUT, then GET /clients/mappa about 1.5 s later, then POST /clients/{id}/geocode. The marker moved within 3.5 s without a page reload. Adding a new job: POST /clients, then GET mappa, then POST geocode, and markers went from 4 to 5. (4) With POST /geocode mocked to return {geo:null,error:true}, the toast reads '1 indirizzo non cercato per un problema di rete: riprovo alla prossima apertura' (singular). (5) A grouped marker with Bianchi (agenda) and Attesa (in attesa) has fill #57534E and radius 11. A group of two 'prossimi' jobs at Via Tuscolana 500 keeps green #4A5D23 with radius 11. (6) Regression: turning off the agenda filter is saved in localStorage 'mappa-filtri' and is kept on /mappa. The prossimi-mappa toggle switches to Mostra and stays hidden after reload. The /mappa page loads, and its popup shows '2 lavori qui | names | address | Portami qui' with a Google dir link. No horizontal overflow at 390 (scrollWidth 390).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {"ui_bugs": [], "integration_issues": [], "design_issues": []},
+  "test_report_links": ["/app/backend/tests/iter73_setup.py"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "Mappa.jsx: the reload after an edit depends on a fixed 1.5 s timeout. If the PUT takes longer than 1.5 s on a slow mobile network, the GET can still read the old address. In that case the marker only moves on the next refresh change or reopen. This was not seen in testing. A sturdier option is to bump refresh only after the server confirms the save (onSaved(res.data)).",
+    "The geocode loop still cannot cancel an in-flight POST when refresh changes mid-loop (the iter72 note on duplicate geocode POSTs still applies). This is low impact."
+  ],
+  "updated_files": ["/app/backend/tests/iter73_setup.py"],
+  "success_rate": {"backend": "skipped (frontend only)", "frontend": "100% (6/6)"},
+  "test_credentials": "Ephemeral Firebase user testuser+iter73ui...@italserrande.test / TestPassword123!, deleted at the end",
+  "seed_data_creation": "7 TEST_I73 jobs from iter73_setup.py plus 1 job from the UI (TEST_I73 Nuovo). All 8 were deleted by id (200), the map is empty afterwards, and the Firebase user was deleted.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run python /app/backend/tests/iter73_setup.py setup|teardown with the frontend .env exported. Ids are in /tmp/iter73_user.json. Append any job created from the UI to that ids list before teardown.",
+  "rca of the issue": "The iter72 issues are resolved: the map is created once, stop() runs before remove(), animate:false is set, the refresh key is sorted, and the reload is delayed by 1.5 s after an edit."
+}
