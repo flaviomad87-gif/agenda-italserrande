@@ -34,7 +34,7 @@ const loadLeaflet = () =>
     document.head.appendChild(s);
   }));
 
-export default function Mappa({ embedded = false }) {
+export default function Mappa({ embedded = false, refresh = "" }) {
   const box = useRef(null);
   const map = useRef(null);
   const layer = useRef(null);
@@ -52,11 +52,13 @@ export default function Mappa({ embedded = false }) {
   const [stato, setStato] = useState("Caricamento…");
   const [nonTrovati, setNonTrovati] = useState([]);
 
+  const [pronta, setPronta] = useState(false);
+  const primo = useRef(true);
+
   useEffect(() => {
     let vivo = true;
-    (async () => {
-      try {
-        const [L, { data }] = await Promise.all([loadLeaflet(), api.get("/clients/mappa")]);
+    loadLeaflet()
+      .then((L) => {
         if (!vivo) return;
         map.current = L.map(box.current, { zoomControl: true }).setView(ROMA, 11);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -64,6 +66,24 @@ export default function Mappa({ embedded = false }) {
           attribution: "&copy; OpenStreetMap",
         }).addTo(map.current);
         layer.current = L.layerGroup().addTo(map.current);
+        setPronta(true);
+      })
+      .catch(() => vivo && setStato("Impossibile caricare la mappa. Controlla la connessione."));
+    return () => {
+      vivo = false;
+      map.current?.stop();
+      map.current?.remove();
+      map.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!pronta) return;
+    let vivo = true;
+    const carica = async () => {
+      try {
+        const { data } = await api.get("/clients/mappa");
+        if (!vivo) return;
         const noto = (c) => c.geo?.q === query(c);
         setItems(data.filter((c) => noto(c) && !c.geo.miss));
         const persi = data.filter((c) => noto(c) && c.geo.miss);
@@ -79,17 +99,24 @@ export default function Mappa({ embedded = false }) {
         }
         setNonTrovati(persi);
         setStato("");
-        if (errori) toast.message(`${errori} indirizzi non cercati per un problema di rete: riprovo alla prossima apertura`);
+        if (errori)
+          toast.message(
+            errori === 1
+              ? "1 indirizzo non cercato per un problema di rete: riprovo alla prossima apertura"
+              : `${errori} indirizzi non cercati per un problema di rete: riprovo alla prossima apertura`,
+          );
       } catch {
         if (vivo) setStato("Impossibile caricare la mappa. Controlla la connessione.");
       }
-    })();
+    };
+    // dopo una modifica aspetta che il salvataggio sia arrivato al server
+    const t = setTimeout(carica, primo.current ? 0 : 1500);
+    primo.current = false;
     return () => {
       vivo = false;
-      map.current?.remove();
-      map.current = null;
+      clearTimeout(t);
     };
-  }, []);
+  }, [pronta, refresh]);
 
   const visibili = useMemo(() => items.filter((c) => on.includes(catOf(c))), [items, on]);
 
@@ -104,7 +131,7 @@ export default function Mappa({ embedded = false }) {
     });
     const pts = [...gruppi.values()].map((g) => {
       const { lat, lng } = g[0].geo;
-      const color = CAT.find(([k]) => k === catOf(g[0]))[2];
+      const color = g.every((c) => catOf(c) === catOf(g[0])) ? CAT.find(([k]) => k === catOf(g[0]))[2] : "#57534E";
       const nav = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
       const righe = g
         .map((c) => `<b>${esc(c.name)}</b>${c.phone ? ` · <a href="tel:${esc(c.phone)}">${esc(c.phone)}</a>` : ""}`)
@@ -117,8 +144,8 @@ export default function Mappa({ embedded = false }) {
       return [lat, lng];
     });
     if (stato) return;
-    if (pts.length > 1) map.current.fitBounds(pts, { padding: [40, 40] });
-    else if (pts.length === 1) map.current.setView(pts[0], 13);
+    if (pts.length > 1) map.current.fitBounds(pts, { padding: [40, 40], animate: false });
+    else if (pts.length === 1) map.current.setView(pts[0], 13, { animate: false });
   }, [visibili, stato]);
 
   const toggle = (k) => setOn((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k]));

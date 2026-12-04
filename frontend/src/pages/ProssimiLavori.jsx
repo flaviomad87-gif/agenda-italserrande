@@ -28,7 +28,7 @@ function MappaBox({ refresh }) {
           <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} />
         </span>
       </button>
-      {open && <div className="mt-3"><Mappa key={refresh} embedded /></div>}
+      {open && <div className="mt-3"><Mappa refresh={refresh} embedded /></div>}
     </section>
   );
 }
@@ -180,7 +180,7 @@ export default function ProssimiLavori() {
         </p>
       </header>
 
-      <MappaBox refresh={items.map((c) => `${c.id}:${c.address}`).join("|")} />
+      <MappaBox refresh={items.map((c) => `${c.id}:${c.address}:${c.date}`).sort().join("|")} />
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4">
         <div className="rounded-2xl border border-stone-200/60 bg-white p-4 shadow-sm">
