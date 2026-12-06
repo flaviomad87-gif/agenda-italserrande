@@ -293,7 +293,7 @@ function buildModern(q, c, L) {
       </div>
     </div>
   );
-  const chips = [["Garanzia", x.garanzia], ["Consegna", x.consegna], ["Installazione", x.installazione], ["Incluso", x.incluso]].filter(([, v]) => v);
+  const chips = [["Garanzia parti elettroniche", x.garanzia], ["Consegna", x.consegna], ["Installazione", x.installazione], ["Incluso", x.incluso]].filter(([, v]) => v);
   const chipBox = chips.length ? (
     <div className="mt-[5mm] grid gap-[2.5mm]" style={{ gridTemplateColumns: `repeat(${chips.length}, 1fr)` }}>
       {chips.map(([k, v]) => (
@@ -302,6 +302,11 @@ function buildModern(q, c, L) {
           <div className="text-[10pt] font-bold" style={{ color: BLU }}>{v}</div>
         </div>
       ))}
+      {x.garanzia && (
+        <div className="text-[7.5pt] leading-snug text-stone-500" style={{ gridColumn: "1 / -1" }} data-testid="quote-garanzia-nota">
+          La garanzia copre solo motore, centralina e componenti elettrici/elettronici. Sono escluse le parti meccaniche (doghe, molle, guide, cuscinetti, catene, cerniere) e i danni da usura, urti o uso improprio.
+        </div>
+      )}
     </div>
   ) : null;
   const pay = q.paymentTerms ? (

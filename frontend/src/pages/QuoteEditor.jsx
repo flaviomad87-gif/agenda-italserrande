@@ -270,7 +270,7 @@ function QuoteExtra({ q, setQ }) {
           {inp("Validità offerta (giorni)", x.validita, (v) => setX("validita", v.replace(/\D/g, "")), "quote-extra-validita", { inputMode: "numeric", placeholder: "es. 30" })}
           <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Garanzia e tempi (lascia vuoto per non mostrarli)</div>
           <div className="grid grid-cols-2 gap-2">
-            {inp("Garanzia", x.garanzia, (v) => setX("garanzia", v), "quote-extra-garanzia", { placeholder: "es. 2 anni" })}
+            {inp("Garanzia (solo parti elettroniche)", x.garanzia, (v) => setX("garanzia", v), "quote-extra-garanzia", { placeholder: "es. 2 anni" })}
             {inp("Consegna", x.consegna, (v) => setX("consegna", v), "quote-extra-consegna", { placeholder: "es. 15 giorni" })}
             {inp("Installazione", x.installazione, (v) => setX("installazione", v), "quote-extra-installazione", { placeholder: "es. 1 giorno" })}
             {inp("Incluso", x.incluso, (v) => setX("incluso", v), "quote-extra-incluso", { placeholder: "es. Certificazione CE" })}
