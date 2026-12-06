@@ -113,7 +113,12 @@ export default function Documenti() {
         </p>
       )}
       {kind === "pratica" && <StampaVuoto />}
-      {kind === "pratica" && <ZebraStampa prova />}
+      {kind === "pratica" && (
+        <div className="grid gap-3 md:grid-cols-2">
+          <ZebraStampa prova />
+          <ZebraStampa chiamata />
+        </div>
+      )}
 
       {loading ? (
         <div className="flex justify-center p-10">

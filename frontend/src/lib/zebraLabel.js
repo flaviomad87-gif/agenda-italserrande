@@ -120,6 +120,105 @@ async function renderLabel(d, formato, dpi) {
   return { cv, W, H, wmm: rw, hmm: rh };
 }
 
+export const NUMERI = [
+  ["337743730", "Cellulare 337 743730", "337 743730"],
+  ["066240259", "Ufficio 06 6240259", "06 6240259"],
+];
+
+function grande(ctx, t, max, size, bold = true) {
+  let fs = size;
+  do ctx.font = `${bold ? "bold " : ""}${fs}px Arial, Helvetica, sans-serif`;
+  while (ctx.measureText(t).width > max && (fs -= 0.2) > 1.2);
+  return fs;
+}
+
+function telefono(ctx, x, y, s) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s / 24, s / 24);
+  ctx.fill(new Path2D("M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"));
+  ctx.restore();
+}
+
+async function renderChiamata(d, formato, dpi) {
+  const [w, h] = formato.split("x").map(Number);
+  const k = Number(dpi) / 25.4;
+  const W = Math.ceil((w * k) / 8) * 8;
+  const H = Math.round(h * k);
+  const cv = document.createElement("canvas");
+  cv.width = W;
+  cv.height = H;
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, W, H);
+  ctx.scale(k, k);
+  ctx.fillStyle = "#000";
+  ctx.strokeStyle = "#000";
+  ctx.imageSmoothingEnabled = false;
+  const m = Math.max(2.5, Math.min(w, h) * 0.05);
+  ctx.lineWidth = Math.max(0.4, Math.min(w, h) * 0.008);
+  ctx.beginPath();
+  ctx.roundRect(1, 1, w - 2, h - 2, 2.5);
+  ctx.stroke();
+
+  const [tel, , vis] = NUMERI.find(([n]) => n === d.numero) || NUMERI[0];
+  const QRCode = (await import("qrcode")).default;
+  const logo = await loadImg("/doc-logo.jpg");
+  const qrImg = async (size) => {
+    const qc = document.createElement("canvas");
+    await QRCode.toCanvas(qc, `tel:+39${tel}`, { margin: 0, width: Math.round(size * k), errorCorrectionLevel: "M" });
+    return qc;
+  };
+  const testo = (cx, top, maxW, size) => {
+    ctx.textAlign = "center";
+    let y = top;
+    const lh = Math.min(maxW * 0.16, size);
+    const fs1 = grande(ctx, "Italserrande S.r.l.", maxW, lh * 0.62);
+    ctx.fillText("Italserrande S.r.l.", cx, (y += fs1));
+    const fs2 = grande(ctx, "ASSISTENZA E GUASTI", maxW, lh * 0.42);
+    ctx.fillText("ASSISTENZA E GUASTI", cx, (y += fs2 * 1.5));
+    y += lh * 0.25;
+    const ic = lh * 0.9;
+    const fs3 = grande(ctx, vis, maxW - ic - 1.5, lh * 1.05);
+    const tw = ctx.measureText(vis).width;
+    telefono(ctx, cx - (tw + ic + 1.5) / 2, y + fs3 * 0.12, fs3 * 0.95);
+    ctx.textAlign = "left";
+    ctx.fillText(vis, cx - (tw + ic + 1.5) / 2 + ic + 1.5, (y += fs3));
+    ctx.textAlign = "center";
+    const fs4 = grande(ctx, "Inquadra il QR per chiamare", maxW, lh * 0.36, false);
+    ctx.fillText("Inquadra il QR per chiamare", cx, (y += fs4 * 1.9));
+    ctx.textAlign = "left";
+    return y;
+  };
+
+  if (w >= h * 1.15) {
+    const q = Math.min(h - 2 * m, w * 0.46);
+    ctx.drawImage(await qrImg(q), m, (h - q) / 2, q, q);
+    const x0 = m * 2 + q;
+    const maxW = w - x0 - m;
+    const lh = Math.min(h * 0.28, maxW * 0.32);
+    const lw = (logo.width / logo.height) * lh;
+    const size = (h - lh - 2 * m) / 3.6;
+    ctx.save();
+    ctx.globalAlpha = 0;
+    const alto = lh + 0.5 + testo(0, 0, maxW, size);
+    ctx.restore();
+    const top = Math.max(m, (h - alto) / 2);
+    ctx.drawImage(logo, x0 + (maxW - lw) / 2, top, lw, lh);
+    testo(x0 + maxW / 2, top + lh + 0.5, maxW, size);
+  } else {
+    const maxW = w - 2 * m;
+    const lh = h * 0.12;
+    const lw = (logo.width / logo.height) * lh;
+    ctx.drawImage(logo, (w - lw) / 2, m, lw, lh);
+    const fondo = h * 0.36;
+    const q = Math.min(maxW * 0.85, h - lh - fondo - 2 * m);
+    ctx.drawImage(await qrImg(q), (w - q) / 2, m + lh + 1.5, q, q);
+    testo(w / 2, m + lh + q + 2, maxW * 0.92, (fondo - m) / 3.6);
+  }
+  return { cv, W, H, wmm: w, hmm: h };
+}
+
 function toZpl({ cv, W, H }) {
   const px = cv.getContext("2d").getImageData(0, 0, W, H).data;
   const row = W / 8;
@@ -151,16 +250,17 @@ async function shareOrDownload(blob, name, type, share) {
   return "downloaded";
 }
 
-const nome = (d) => `Targhetta-${(d.fields?.matricola || `${d.numero || ""}-${d.anno || ""}`).replace(/[^\w-]+/g, "-")}`;
+const render = (d, f, dpi) => (d.tipo === "chiamata" ? renderChiamata(d, f, dpi) : renderLabel(d, f, dpi));
+const nome = (d) => d.tipo === "chiamata" ? "Etichetta-chiamata-Italserrande" : `Targhetta-${(d.fields?.matricola || `${d.numero || ""}-${d.anno || ""}`).replace(/[^\w-]+/g, "-")}`;
 
 export async function scaricaZpl(d, formato, dpi, share = false) {
-  const zpl = toZpl(await renderLabel(d, formato, dpi));
+  const zpl = toZpl(await render(d, formato, dpi));
   return shareOrDownload(new Blob([zpl], { type: "application/octet-stream" }), `${nome(d)}.zpl`, "application/octet-stream", share);
 }
 
 export async function scaricaEtichettaPdf(d, formato, dpi, share = false) {
-  const { cv, wmm, hmm } = await renderLabel(d, formato, dpi);
+  const { cv, wmm, hmm } = await render(d, formato, dpi);
   const doc = new jsPDF({ unit: "mm", format: [wmm, hmm], orientation: wmm > hmm ? "landscape" : "portrait", compress: true });
   doc.addImage(cv.toDataURL("image/png"), "PNG", 0, 0, wmm, hmm, undefined, "FAST");
-  return shareOrDownload(doc.output("blob"), `${nome(d)}-etichetta.pdf`, "application/pdf", share);
+  return shareOrDownload(doc.output("blob"), `${nome(d)}${d.tipo === "chiamata" ? "" : "-etichetta"}.pdf`, "application/pdf", share);
 }
