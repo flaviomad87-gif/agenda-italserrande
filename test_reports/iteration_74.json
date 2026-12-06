@@ -1,0 +1,31 @@
+{
+  "summary": "Tested the new 'Moderno' quote style end to end. Backend: 6 of 6 pytest tests pass. The 'extra' field is saved and returned on POST, PUT and GET, a PUT without 'extra' keeps the stored value, imported old quotes with no 'extra' still work, and a non-dict 'extra' gets 422. UI on desktop 1920 and mobile 390, at localhost:3000: the style toggle and all 11 extra fields with their data-testids are present. The Tipo field has 6 suggestions. Validita accepts only digits. Saving and reloading keeps every value, including classico and qr/firme turned off. A quote with no extra shows Moderno by default with the logo at 38mm, company data on the right, the blue title, N. and Data, Cliente and Oggetto, and the first description line in bold. Totals are correct: 2450+290 at 22% gives Imponibile 2.740,00, IVA 602,80, Totale 3.342,80. A mix of 10% and 22% rows gives 1.855,38, also correct. The payment text is unchanged. The QR image matches pixel for pixel a reference QR made in node for https://wa.me/39337743730?text=Buongiorno, confermo il preventivo n. 001 del 10/12/2026 (TEST_I74 ROSSI). Turning qr or firme off removes them, and empty garanzia or misure boxes are hidden. Classico shows the old layout. A quote with 15 long rows gives 5 pages, both on screen and in the PDF (checked with pdfinfo and pdftoppm). Header, chiusura and table header repeat on every page, totals, boxes, QR and firme appear only on the last page, and nothing overflows. Zoom 150%, 200% and Adatta work. Invia PDF downloads Preventivo-N-YYYY.pdf (A4) and sets the status to Inviato. On mobile 390x844 there is no horizontal overflow in the editor, the preview or the zoomed preview. Found 1 real bug: in the Europe/Rome timezone 'Valido fino al' is one day early. There are also 2 minor visual issues.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "quoteDoc.jsx addDays (Valido fino al)", "issue": "Off by one day for users east of UTC, i.e. every Italian user. The function builds the date at local midnight and then formats it with d.toISOString().slice(0,10), which converts to UTC and gives the previous day. Reproduced in a browser context with timezone_id=Europe/Rome: date 10/12/2026 with validita 30 shows 'Valido fino al 08/01/2027' instead of 09/01/2027, in both the preview and the PDF. In UTC it shows the correct 09/01/2027. Fix: format the local date directly, e.g. `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`, or pass the Date object to qDate.", "selector": "[data-testid=quote-a4-page-1]", "priority": "HIGH"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "PDF output (html2canvas), Moderno header", "issues": ["In the PDF the bottom of the 30pt 'Preventivo' title sits on the 2.5px blue underline and is slightly cut by it. The on-screen preview looks fine. Likely cause: lineHeight:1 with no padding when html2canvas renders. Suggest lineHeight 1.15 or about 1mm of padding-bottom on the h1."]},
+      {"screen": "Multi-page Moderno quote", "issues": ["A long row can be split across pages and the continuation has no marker. With 15 rows the last page held only 'Terza riga 15 / Quarta riga 15' followed by the totals. This is the same chunking as in Classico, so it is optional.", "The repeated header (38mm logo plus company data, title and chiusura row) takes about a third of every page. Optional: use a smaller header on pages 2 and later."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_iter74_quote_extra.py", "/app/backend/tests/iter74_setup.py", "/app/test_reports/pytest/pytest_iter74.xml"],
+  "action_items": [
+    "Fix addDays in frontend/src/lib/quoteDoc.jsx: do not use toISOString() (UTC shift). 'Valido fino al' is one day early in Italy.",
+    "Optional: give the Moderno h1 'Preventivo' a lineHeight of about 1.15 or some padding-bottom so it does not touch the underline in the PDF."
+  ],
+  "critical_code_review_comments": [
+    "quoteDoc.jsx addDays: the timezone bug above.",
+    "QrConferma creates the QR asynchronously with a dynamic import. buildQuotePdf waits only 400ms after onReady, so on a cold cache or a slow phone the PDF could come out with an empty QR placeholder. In testing the QR was present because the module was already loaded from the preview. Suggest waiting for the QR image to be ready, or preloading qrcode, before running html2canvas.",
+    "QrConferma uses '337743730' as the fallback phone when c.phone is empty. This is acceptable for a single company, but it is hardcoded.",
+    "Backend: 'extra' is an unvalidated dict. It works, but a typed Pydantic sub-model would reject bad types inside it, such as qr:'yes'."
+  ],
+  "updated_files": ["/app/backend/tests/test_iter74_quote_extra.py", "/app/backend/tests/iter74_setup.py"],
+  "success_rate": {"backend": "100%", "frontend": "95% (1 timezone bug)"},
+  "seed_data_creation": "Created and then deleted ephemeral Firebase users (testuser+iter74...@italserrande.test) and their TEST_I74 quotes. Teardown returned 200 for every delete. The existing user testuser+prev1796579853 and its quote were not touched.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Setup and teardown: export the frontend .env, then run python /app/backend/tests/iter74_setup.py setup|teardown. Ids are written to /tmp/iter74_user.json. To reproduce the timezone bug, use browser.new_context(timezone_id='Europe/Rome'), because the default playwright context runs in UTC. To check the QR, compare its pixels with a QR made by node qrcode using {margin:0,width:260}."
+}

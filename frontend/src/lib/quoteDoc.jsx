@@ -164,7 +164,7 @@ function addDays(v, n) {
   const d = new Date(`${String(v || "").slice(0, 10)}T00:00:00`);
   if (Number.isNaN(d.getTime()) || !n) return "";
   d.setDate(d.getDate() + Number(n));
-  return qDate(d.toISOString().slice(0, 10));
+  return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}/${d.getFullYear()}`;
 }
 
 function QrConferma({ q, c }) {
@@ -210,7 +210,7 @@ function buildModern(q, c, L) {
         </div>
       </div>
       <div className="mt-[7mm] flex items-end justify-between pb-[3mm]" style={{ borderBottom: `2.5px solid ${BLU}` }}>
-        <h1 className="font-heading font-extrabold tracking-tight" style={{ color: BLU, fontSize: "30pt", lineHeight: 1 }}>Preventivo</h1>
+        <h1 className="font-heading font-extrabold tracking-tight" style={{ color: BLU, fontSize: "30pt", lineHeight: 1.15, paddingBottom: "1mm" }}>Preventivo</h1>
         <div className="text-right text-[9pt] leading-snug text-stone-600">
           <div>N. <b className="text-black">{q.number || "—"}</b></div>
           <div>Data <b className="text-black">{qDate(q.date)}</b></div>
