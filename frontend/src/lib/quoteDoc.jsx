@@ -195,7 +195,7 @@ function vatGroups(q) {
 function buildModern(q, c, L) {
   const x = q.extra || {};
   const agenda = x.logo !== "preventivi";
-  const logo = agenda ? "/app-logo.jpg" : c.logoDataUrl || "/italserrande-logo.png";
+  const logo = agenda ? "/logo-hd.jpg" : c.logoDataUrl || "/italserrande-logo.png";
   const valido = addDays(q.date, x.validita);
   const header = (
     <div>
@@ -419,7 +419,7 @@ export function QuotePages({ quote, company, pageClass = "a4-page", onReady }) {
         return (
           <div className={pageClass} key={i} data-testid={`quote-a4-page-${i + 1}`}>
             {quoteStyle(quote) === "moderno" && quote.extra?.filigrana !== false && (
-              <img src="/app-logo.jpg" alt="" aria-hidden="true" data-testid={`quote-watermark-${i + 1}`} style={{ position: "absolute", left: "50%", top: "50%", width: "165mm", transform: "translate(-50%, -50%) rotate(-18deg)", opacity: 0.06, pointerEvents: "none", zIndex: 0 }} />
+              <img src="/logo-hd.jpg" alt="" aria-hidden="true" data-testid={`quote-watermark-${i + 1}`} style={{ position: "absolute", left: "50%", top: "50%", width: "165mm", transform: "translate(-50%, -50%) rotate(-18deg)", opacity: 0.06, pointerEvents: "none", zIndex: 0 }} />
             )}
             <div className="a4-page-content" style={{ zIndex: 1 }}>
               {scaled ? (
