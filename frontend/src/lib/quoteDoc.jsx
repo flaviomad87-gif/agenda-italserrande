@@ -201,7 +201,7 @@ function buildModern(q, c, L) {
       <div className="flex items-start justify-between gap-6">
         <img src={logo} alt={c.name} className="w-auto object-contain" style={{ height: `${Math.max(L.logoHeightMm, 38)}mm`, maxWidth: "95mm" }} />
         <div className="text-right text-[8pt] leading-relaxed text-stone-600">
-          <div className="text-[9.5pt] font-bold text-black">{c.name}</div>
+          <div className="mb-[1.5mm] font-heading font-extrabold leading-none tracking-tight text-black" style={{ fontSize: "22pt" }}>{c.name}</div>
           {c.address && <div>{c.address}</div>}
           {(c.vat || c.fiscalCode) && <div>{c.vat && `P.IVA ${c.vat}`}{c.vat && c.fiscalCode && c.fiscalCode !== c.vat && ` · C.F. ${c.fiscalCode}`}</div>}
           {c.reaNumber && <div>C.C.I.A.A. {c.reaNumber}{c.shareCapital && ` · Cap. Soc. ${c.shareCapital}`}</div>}
