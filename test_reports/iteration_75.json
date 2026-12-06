@@ -1,0 +1,23 @@
+{
+  "summary": "Frontend-only check of the new HD colour logo header in the PDFs, run at localhost:3000 with user testuser+doc1796582305@italserrande.test. The PDFs were captured by hooking URL.createObjectURL (canShare=false) and analysed with PyMuPDF using /app/tests/pdf_header_check.py. The script checks the logo box and aspect ratio, the company lines, the full-width separator line, the title position, any separate 'Italserrande S.r.l.' text in the header, text overlaps and clipping, then the headers were also viewed as images. Covered: (1) 'Stampa moduli vuoti' for all 6 tipi_chiusura in both regimes (12 full PDFs of 19 pages, 12 HD headers each), plus single fascicolo, ce, registro, informativa and targhetta. (2) A saved pratica (sezionale, TEST_ data): full PDF of 20 pages plus all 12 single documents via pratica-pdf-*. (3) Solo CE and Registri PDFs. (4) Verifica PDF. (5) Contratto PDF from /contratti. (6) Zebra zebra-prova-pdf and zebra-chiamata-pdf. Result: 0 issues in all 36 PDFs. Flow header: logo 150pt at (51,32)-(201,87.7), ratio 2.694 so no distortion. Company lines are right-aligned at x=544.2, with the widest starting at x=388. Red line at y~100 from 51 to 544.2. Title starts at y~115, under the line. CE header: logo 200pt, bottom at 136.2, red line at y=158, title at ~198. Registro header: logo 190pt, bottom at 94.5, black line at y=106. No header text overlaps the logo, the lines or each other, and nothing is cut. No separate 'Italserrande S.r.l.' text appears in any header. The informativa subtitle has no trailing dash: blank form shows 'Serranda avvolgibile motorizzata', filled form shows 'Porta sezionale motorizzata - Via ... - Roma (RM)'. The CE targhetta still uses the b/w /doc-logo.jpg (390x599, twice), and the Zebra labels (raster canvas from /doc-logo.jpg, zebraLabel.js unchanged) look as before. The HD logo is stored once per PDF (one shared image object), so files stay small (pratica_full 611KB).",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Registro di manutenzione header (drawManutenzione)", "issues": ["Cosmetic only. The 8pt company lines are right-aligned at x=545.3, and some glyphs end at up to x=546.3. That is about 1pt past the right end of the black line (545.3), not visible at normal zoom."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/pdf_header_check.py"],
+  "action_items": [],
+  "critical_code_review_comments": [
+    "The header code is split across three places with different hard-coded geometry: Flow.start, drawCe and drawManutenzione, each with its own logo size, COMPANY font size and line y. Consider one drawHeader(doc, {logoW, y, lineY, color}) helper so future logo changes stay consistent.",
+    "Continuation pages ('(segue)', fl.page) have no logo, which is unchanged and by design. Just noting it in case the user expects the logo on every page."
+  ],
+  "updated_files": ["/app/tests/pdf_header_check.py (new test helper)"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "Created 1 pratica, 1 CE, 1 registro and 1 verifica (/api/documenti) plus 1 contratto (/api/contratti), all with TEST_I75 prefix. All were deleted by id at the end and the lists are empty afterwards.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "To check PDFs: add_init_script that hooks URL.createObjectURL into window.__blobs (base64) and sets navigator.canShare=()=>false, click the button, then save the blob to /tmp/pdfs and run `python3 /app/tests/pdf_header_check.py [-v] '/tmp/pdfs/*.pdf'`. The HD logo is detected as an image of 1304x484, the b/w logo as 390x599. Field testids follow the pattern documento-input-{id} (cliente, indirizzo, comune, matricola). Type pickers are pratica-tipo-{k} and verifica-tipo-{k}. Share buttons: pratica-share-all, pratica-pdf-{k}, documento-share, verifica-share, contratto-share."
+}
