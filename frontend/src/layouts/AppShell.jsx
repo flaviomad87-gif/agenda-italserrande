@@ -226,7 +226,7 @@ export default function AppShell() {
       {/* Desktop: barra laterale divisa per aree */}
       <aside className="fixed left-0 top-0 hidden h-screen w-60 flex-col overflow-y-auto border-r border-stone-200/60 bg-[#F3F2F0] px-4 py-5 md:flex">
         <div className="mb-5 flex items-center gap-2 px-2">
-          <img src="/app-logo.jpg" alt="Italserrande S.r.l." className="h-9 w-auto rounded-md bg-white p-0.5 shadow-sm" data-testid="app-logo" />
+          <img src="/logo-hd.jpg" alt="Italserrande S.r.l." className="h-9 w-auto rounded-md bg-white p-0.5 shadow-sm" data-testid="app-logo" />
           <span className="text-xs font-semibold uppercase tracking-widest text-stone-500">Agenda</span>
         </div>
         <button
@@ -264,7 +264,7 @@ export default function AppShell() {
         <div className="mx-auto max-w-4xl px-4 pb-28 pt-4 sm:px-6 md:px-10 md:pb-10 md:pt-8">
           {/* Mobile: logo piccolo in alto */}
           <div className="mb-3 flex items-center gap-2 md:hidden no-print" data-testid="mobile-header">
-            <img src="/app-logo.jpg" alt="Italserrande S.r.l." className="h-7 w-auto rounded bg-white p-0.5 shadow-sm" data-testid="mobile-logo" />
+            <img src="/logo-hd.jpg" alt="Italserrande S.r.l." className="h-7 w-auto rounded bg-white p-0.5 shadow-sm" data-testid="mobile-logo" />
             <span className="text-[10px] font-semibold uppercase tracking-widest text-stone-400">Agenda</span>
             <button
               type="button"

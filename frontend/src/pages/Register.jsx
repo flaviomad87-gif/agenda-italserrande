@@ -41,7 +41,7 @@ export default function Register() {
     <div className="flex min-h-screen items-center justify-center bg-[#F9F8F6] px-4 py-10">
       <div className="w-full max-w-md fade-in">
         <div className="mb-8 flex flex-col items-center gap-3">
-          <img src="/app-logo.jpg" alt="Italserrande S.r.l." className="w-64 max-w-full rounded-2xl bg-white p-3 shadow-sm" data-testid="register-logo" />
+          <img src="/logo-hd.jpg" alt="Italserrande S.r.l." className="w-64 max-w-full rounded-2xl bg-white p-3 shadow-sm" data-testid="register-logo" />
           <div className="text-center">
             <h1 className="font-display text-3xl font-bold tracking-tight">Crea il tuo account</h1>
             <p className="mt-1 text-sm text-stone-500">Inizia a organizzare la tua agenda</p>

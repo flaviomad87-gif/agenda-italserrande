@@ -31,7 +31,7 @@ export default function ImpiantoPubblico() {
   return (
     <div className="min-h-screen bg-[#f7f9fc] px-4 py-8" data-testid="impianto-public-page">
       <div className="mx-auto max-w-md space-y-4">
-        <img src="/app-logo.jpg" alt="Italserrande S.r.l." className="mx-auto w-56 rounded-2xl bg-white p-3 shadow-sm" />
+        <img src="/logo-hd.jpg" alt="Italserrande S.r.l." className="mx-auto w-56 rounded-2xl bg-white p-3 shadow-sm" />
         {err ? (
           <p className="rounded-2xl bg-white p-6 text-center text-sm text-stone-600" data-testid="impianto-not-found">Impianto non trovato.</p>
         ) : !data ? (
