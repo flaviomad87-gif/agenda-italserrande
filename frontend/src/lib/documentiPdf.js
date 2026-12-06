@@ -75,6 +75,19 @@ export async function loadLogo() {
   return logoCache;
 }
 
+let logoHdCache = null;
+export const LOGO_RATIO = 1304 / 484;
+export async function loadLogoHd() {
+  if (logoHdCache) return logoHdCache;
+  const blob = await fetch("/logo-hd.jpg").then((r) => r.blob());
+  logoHdCache = await new Promise((res) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.readAsDataURL(blob);
+  });
+  return logoHdCache;
+}
+
 export function pen(doc) {
   const font = (size, bold, color = INK) => {
     doc.setFont("helvetica", bold ? "bold" : "normal");
@@ -184,11 +197,9 @@ const CE_AVVERTENZE = [
 export async function drawCe(doc, d) {
   const f = d.fields || {};
   const p = pen(doc);
-  doc.addImage(await loadLogo(), "JPEG", 51, 51, 97, 148);
-
-  p.text("Italserrande S.r.l.", 169.4, 70.3, 22, { bold: true });
-  p.hline(169.5, 544.5, 78.75, 1.5, RED);
-  COMPANY.forEach((t, i) => p.text(t, 544.2, 93 + i * 12.8, 9.5, { align: "right", color: [31, 41, 55] }));
+  doc.addImage(await loadLogoHd(), "JPEG", 51, 62, 200, 200 / LOGO_RATIO);
+  COMPANY.forEach((t, i) => p.text(t, 544.2, 72 + i * 12.8, 9.5, { align: "right", color: [31, 41, 55] }));
+  p.hline(51, 544.5, 158, 1.5, RED);
 
   const nuovo = isNuovoReg(d.data);
   const sigla = nuovo ? "UE" : "CE";
@@ -297,11 +308,9 @@ export async function drawCe(doc, d) {
 export async function drawManutenzione(doc, d) {
   const f = d.fields || {};
   const p = pen(doc);
-  doc.addImage(await loadLogo(), "JPEG", 100, 20, 59, 90);
-
-  p.text("Italserrande S.r.l.", 220, 41.6, 24, { bold: true, color: [0, 0, 0] });
-  p.line(220, 50, 545.3, 50, 1.5);
-  COMPANY.forEach((t, i) => p.text(t, 545.3, 58.9 + i * 10, 8, { align: "right", color: [0, 0, 0] }));
+  doc.addImage(await loadLogoHd(), "JPEG", 50, 24, 190, 190 / LOGO_RATIO);
+  COMPANY.forEach((t, i) => p.text(t, 545.3, 37 + i * 10, 8, { align: "right", color: [0, 0, 0] }));
+  p.line(50, 106, 545.3, 106, 1.5);
 
   p.text("REGISTRO DI MANUTENZIONE", 50, 137.8, 16, { bold: true, color: [0, 0, 0] });
   p.text("Nr.", 480, 133.6, 10, { color: [0, 0, 0] });

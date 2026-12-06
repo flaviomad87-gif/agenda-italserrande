@@ -1,4 +1,4 @@
-import { newDoc, loadLogo, fmtDate, sharePdf } from "./documentiPdf";
+import { newDoc, loadLogoHd, fmtDate, sharePdf } from "./documentiPdf";
 import { Flow } from "./praticaPdf";
 
 const W = 544.2 - 51;
@@ -57,7 +57,7 @@ const clausole = (c) => [
 
 export async function buildContrattoPdf(c) {
   const doc = newDoc();
-  const fl = new Flow(doc, await loadLogo());
+  const fl = new Flow(doc, await loadLogoHd());
   fl.start("CONTRATTO DI MANUTENZIONE PROGRAMMATA", `Contratto n. ${c.numero || "-"}/${c.anno || ""} - chiusure e automazioni`);
   fl.h2("Cliente");
   fl.kv([

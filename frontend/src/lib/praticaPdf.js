@@ -1,4 +1,4 @@
-import { setBlankDates, setEmbedded, newDoc, pen, loadLogo, COMPANY, INK, BORDER, FILL, RED, GREY, BLUE, fmtDate, drawCe, drawManutenzione, isNuovoReg } from "./documentiPdf";
+import { setBlankDates, setEmbedded, newDoc, pen, loadLogo, loadLogoHd, LOGO_RATIO, COMPANY, INK, BORDER, FILL, RED, GREY, BLUE, fmtDate, drawCe, drawManutenzione, isNuovoReg } from "./documentiPdf";
 import * as T from "./praticaTesti";
 import * as X from "./praticaExtra";
 import { drawSign, segnaliFor } from "./segnaletica";
@@ -31,10 +31,9 @@ export class Flow {
     this.cur = { title, pages: [this.doc.getNumberOfPages()] };
     this.sections.push(this.cur);
     const { doc, p } = this;
-    doc.addImage(this.logo, "JPEG", L, 32, 38, 58);
-    p.text("Italserrande S.r.l.", 100, 52, 18, { bold: true });
-    p.hline(100, R, 58, 1.3, RED);
-    COMPANY.forEach((t, i) => p.text(t, R, 69 + i * 8.6, 7.5, { align: "right", color: [31, 41, 55] }));
+    doc.addImage(this.logo, "JPEG", L, 32, 150, 150 / LOGO_RATIO);
+    COMPANY.forEach((t, i) => p.text(t, R, 40 + i * 8.6, 7.5, { align: "right", color: [31, 41, 55] }));
+    p.hline(L, R, 100, 1.3, RED);
     this.y = 130;
     this.font(13.5, "bold");
     doc.splitTextToSize(title, W).forEach((l) => {
@@ -822,7 +821,7 @@ function segnaletica(fl, d) {
 
 function informativa(fl, d) {
   const f = d.fields;
-  fl.start("MANUTENZIONE DELLE CHIUSURE AUTOMATICHE: COSTI, OBBLIGHI E NORME", `${tipoLabel(f)} - ${[d.indirizzo, f.comune].filter(Boolean).join(" - ")}`);
+  fl.start("MANUTENZIONE DELLE CHIUSURE AUTOMATICHE: COSTI, OBBLIGHI E NORME", [tipoLabel(f), d.indirizzo, f.comune].filter(Boolean).join(" - "));
   X.INFORMATIVA.forEach(([t, p]) => {
     fl.h2(t, "left", 50);
     fl.para(p, { size: 8.4 });
@@ -881,7 +880,7 @@ const BUILDERS = {
 // `only` = chiave di un singolo documento; altrimenti tutti quelli inclusi nella pratica.
 export async function buildPraticaPdf(d, only) {
   const doc = newDoc();
-  const fl = new Flow(doc, await loadLogo());
+  const fl = new Flow(doc, await loadLogoHd());
   const incl = d.fields.includi || {};
   const keys = only ? [only] : T.DOCUMENTI_PRATICA.map(([k]) => k).filter((k) => incl[k] !== false);
   setBlankDates(!!d.vuoto);
@@ -907,7 +906,7 @@ const ESITO_PUNTO = { C: "Conforme", NC: "Non conforme", NA: "Non applicabile" }
 export async function buildVerificaPdf(d) {
   const f = d.fields || {};
   const doc = newDoc();
-  const fl = new Flow(doc, await loadLogo());
+  const fl = new Flow(doc, await loadLogoHd());
   fl.start("VERBALE DI VERIFICA IMPIANTO ESISTENTE", `Stato di fatto rilevato prima dell'intervento - n. ${d.numero || "-"}/${d.anno || ""}`);
   fl.kv([
     ["Cliente", d.cliente],
