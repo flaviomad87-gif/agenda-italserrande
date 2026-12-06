@@ -1,5 +1,5 @@
 // Documento preventivo: stessa impaginazione dell'app Preventivi originale (blocchi, auto-fit, multipagina, PDF A4).
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 export const DEFAULT_LAYOUT = {
@@ -154,6 +154,189 @@ function buildBlocks(q, c, L) {
   };
 }
 
+
+// Stile "Moderno e pulito": blu Italserrande, totale in riquadro, garanzia/tempi, dati chiusura, QR conferma e firme
+const BLU = "#0047AB";
+const lab = "text-[7.5pt] font-bold uppercase tracking-[0.14em]";
+export const quoteStyle = (q) => (q?.extra?.stile === "classico" ? "classico" : "moderno");
+
+function addDays(v, n) {
+  const d = new Date(`${String(v || "").slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime()) || !n) return "";
+  d.setDate(d.getDate() + Number(n));
+  return qDate(d.toISOString().slice(0, 10));
+}
+
+function QrConferma({ q, c }) {
+  const [src, setSrc] = useState("");
+  const tel = `39${String(c.phone || "337743730").replace(/\D/g, "").replace(/^39/, "")}`;
+  const msg = `Buongiorno, confermo il preventivo n. ${q.number || ""} del ${qDate(q.date)}${q.clientName ? ` (${q.clientName})` : ""}.`;
+  useEffect(() => {
+    let vivo = true;
+    import("qrcode").then(({ default: QR }) =>
+      QR.toDataURL(`https://wa.me/${tel}?text=${encodeURIComponent(msg)}`, { margin: 0, width: 260 }).then((u) => vivo && setSrc(u)),
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [tel, msg]);
+  return src ? <img src={src} alt="QR conferma" style={{ width: "22mm", height: "22mm" }} /> : <div style={{ width: "22mm", height: "22mm" }} />;
+}
+
+function vatGroups(q) {
+  const g = {};
+  (q.lineItems || []).forEach((li) => {
+    const r = toNum(li.vatRate);
+    g[r] = (g[r] || 0) + (toNum(li.amount) * r) / 100;
+  });
+  return Object.entries(g).filter(([r]) => Number(r) > 0);
+}
+
+function buildModern(q, c, L) {
+  const x = q.extra || {};
+  const logo = c.logoDataUrl || "/italserrande-logo.png";
+  const valido = addDays(q.date, x.validita);
+  const header = (
+    <div>
+      <div className="flex items-start justify-between gap-6">
+        <img src={logo} alt={c.name} className="w-auto object-contain" style={{ height: `${Math.max(L.logoHeightMm, 38)}mm`, maxWidth: "95mm" }} />
+        <div className="text-right text-[8pt] leading-relaxed text-stone-600">
+          <div className="text-[9.5pt] font-bold text-black">{c.name}</div>
+          {c.address && <div>{c.address}</div>}
+          {(c.vat || c.fiscalCode) && <div>{c.vat && `P.IVA ${c.vat}`}{c.vat && c.fiscalCode && c.fiscalCode !== c.vat && ` · C.F. ${c.fiscalCode}`}</div>}
+          {c.reaNumber && <div>C.C.I.A.A. {c.reaNumber}{c.shareCapital && ` · Cap. Soc. ${c.shareCapital}`}</div>}
+          {(c.phone || c.office) && <div>{c.office && `Tel. ${c.office}`}{c.phone && c.office && " · "}{c.phone && `Cell. ${c.phone}`}</div>}
+          {c.email && <div>{c.email}</div>}
+        </div>
+      </div>
+      <div className="mt-[7mm] flex items-end justify-between pb-[3mm]" style={{ borderBottom: `2.5px solid ${BLU}` }}>
+        <h1 className="font-heading font-extrabold tracking-tight" style={{ color: BLU, fontSize: "30pt", lineHeight: 1 }}>Preventivo</h1>
+        <div className="text-right text-[9pt] leading-snug text-stone-600">
+          <div>N. <b className="text-black">{q.number || "—"}</b></div>
+          <div>Data <b className="text-black">{qDate(q.date)}</b></div>
+          {valido && <div>Valido fino al <b className="text-black">{valido}</b></div>}
+        </div>
+      </div>
+    </div>
+  );
+  const client = (
+    <div className="grid grid-cols-2 gap-8 pb-[4mm] pt-[5mm]">
+      <div>
+        <div className={lab} style={{ color: BLU }}>Cliente</div>
+        <div className="font-bold text-black">{q.clientName || "—"}</div>
+        {q.clientAddress && <div className="whitespace-pre-line text-black">{q.clientAddress}</div>}
+      </div>
+      {q.subject && (
+        <div>
+          <div className={lab} style={{ color: BLU }}>Oggetto</div>
+          <div className="text-black">{q.subject}</div>
+        </div>
+      )}
+    </div>
+  );
+  const ch = x.chiusura || {};
+  const chItems = [["Tipo di chiusura", ch.tipo], ["Misure", ch.misure], ["Azionamento", ch.azionamento], ["Norme di riferimento", ch.norme]].filter(([, v]) => v);
+  const chiusura = chItems.length ? (
+    <div className="mb-[4mm] grid overflow-hidden rounded-[3mm]" style={{ gridTemplateColumns: `repeat(${chItems.length}, 1fr)`, background: "#F2F6FC" }}>
+      {chItems.map(([k, v], i) => (
+        <div key={k} className="px-[3mm] py-[2.5mm]" style={i ? { borderLeft: "1px solid #dbe5f4" } : undefined}>
+          <div className={`${lab} text-stone-500`}>{k}</div>
+          <div className="text-[9.5pt] text-black">{v}</div>
+        </div>
+      ))}
+    </div>
+  ) : null;
+  const MG = "grid grid-cols-[1fr_100px_50px] gap-x-3";
+  const th = (
+    <div className={`${MG} border-b border-stone-200 py-[2mm] ${lab} text-stone-500`}>
+      <div>Descrizione</div>
+      <div className="text-right">Importo</div>
+      <div className="text-right">IVA</div>
+    </div>
+  );
+  const items = (q.lineItems || []).flatMap((li, idx) => {
+    const lines = String(li.description || "").split("\n");
+    const n = lines.length;
+    const chunks = n <= 3 ? [lines] : [lines.slice(0, 2), ...lines.slice(2, n - 2).map((l) => [l]), lines.slice(n - 2)];
+    return chunks.map((cl, ci) => {
+      const first = ci === 0;
+      const last = ci === chunks.length - 1;
+      return {
+        key: `m-item-${li.id || idx}-${ci}`,
+        node: (
+          <div className={`${MG} ${first ? "pt-[3mm]" : ""} ${last ? "border-b border-stone-100 pb-[3mm]" : ""}`}>
+            <div className="min-w-0 break-words [overflow-wrap:anywhere]">
+              {cl.map((l, k) => (
+                <div key={k} className={first && k === 0 ? "font-semibold text-black" : "text-[9.5pt] text-stone-600"}>{l.trim() ? l : "\u00a0"}</div>
+              ))}
+            </div>
+            <div className="text-right font-mono text-black">{first ? `€ ${money(li.amount)}` : ""}</div>
+            <div className="text-right text-black">{first ? `${toNum(li.vatRate)}%` : ""}</div>
+          </div>
+        ),
+      };
+    });
+  });
+  const imp = quoteTotal(q);
+  const ivas = vatGroups(q);
+  const totale = imp + ivas.reduce((s, [, v]) => s + v, 0);
+  const totals = (
+    <div className="ml-auto w-[88mm] rounded-[4mm] px-[6mm] py-[4mm] text-white" style={{ background: BLU }}>
+      <div className="flex justify-between text-[9pt] opacity-90"><span>Imponibile</span><span className="font-mono">€ {money(imp)}</span></div>
+      {ivas.map(([r, v]) => (
+        <div key={r} className="mt-[1mm] flex justify-between text-[9pt] opacity-90"><span>IVA {r}%</span><span className="font-mono">€ {money(v)}</span></div>
+      ))}
+      <div className="mt-[2.5mm] flex items-baseline justify-between border-t border-white/30 pt-[2.5mm]">
+        <span className="text-[10pt]">Totale</span>
+        <b className="font-mono" style={{ fontSize: "19pt" }}>€ {money(totale)}</b>
+      </div>
+    </div>
+  );
+  const chips = [["Garanzia", x.garanzia], ["Consegna", x.consegna], ["Installazione", x.installazione], ["Incluso", x.incluso]].filter(([, v]) => v);
+  const chipBox = chips.length ? (
+    <div className="mt-[5mm] grid gap-[2.5mm]" style={{ gridTemplateColumns: `repeat(${chips.length}, 1fr)` }}>
+      {chips.map(([k, v]) => (
+        <div key={k} className="rounded-[3mm] px-[3mm] py-[2.5mm]" style={{ background: "#F2F6FC" }}>
+          <div className={`${lab} text-stone-500`}>{k}</div>
+          <div className="text-[10pt] font-bold" style={{ color: BLU }}>{v}</div>
+        </div>
+      ))}
+    </div>
+  ) : null;
+  const pay = q.paymentTerms ? (
+    <div className="mt-[5mm]">
+      <div className={lab} style={{ color: BLU }}>Modalità di pagamento</div>
+      <div className="whitespace-pre-line text-[9pt] leading-relaxed text-black">{q.paymentTerms}</div>
+    </div>
+  ) : null;
+  const qr = x.qr !== false ? (
+    <div className="mt-[5mm] flex items-center gap-[4mm] rounded-[3mm] px-[4mm] py-[3mm]" style={{ border: "1px dashed #b6c8e6" }}>
+      <QrConferma q={q} c={c} />
+      <div className="text-[9pt] text-black">
+        <div className="text-[11pt] font-bold" style={{ color: BLU }}>Ti va bene? Confermalo in pochi secondi</div>
+        Inquadra il QR con la fotocamera: si apre WhatsApp con il messaggio di conferma già scritto. Oppure chiama il {c.phone || "337 743730"}.
+      </div>
+    </div>
+  ) : null;
+  const firme = x.firme !== false ? (
+    <div className="mt-[9mm] grid grid-cols-2 gap-[12mm] text-[8.5pt] text-stone-600">
+      <div className="border-t border-stone-400 pt-[1.5mm]">Per {c.name}</div>
+      <div className="border-t border-stone-400 pt-[1.5mm]">{q.footerNote || "Firma e timbro per accettazione."}</div>
+    </div>
+  ) : q.footerNote ? (
+    <div className="mt-[5mm] text-[9pt] text-black">{q.footerNote}</div>
+  ) : null;
+  const notes = q.notes ? (
+    <div className="mt-[4mm] border-t border-stone-200 pt-[2mm]">
+      <div className={`${lab} text-stone-500`}>Note</div>
+      <div className="whitespace-pre-line text-[9pt] text-black">{q.notes}</div>
+    </div>
+  ) : null;
+  const repeat = [{ key: "header", node: header }, { key: "client", node: client }, ...(chiusura ? [{ key: "chiusura", node: chiusura }] : []), { key: "table-header", node: th }];
+  const footer = [totals, chipBox, pay, qr, firme, notes].filter(Boolean).map((node, i) => ({ key: `m-foot-${i}`, node }));
+  return { repeat, content: items, top: [...repeat, ...items], footer };
+}
+
 // Stesso algoritmo dell'app originale: 1 pagina, 1 pagina ridotta (auto-fit) o piu' pagine bilanciate
 function planPages(heights, footerH, L, repeatCount, contentCount, MAX = 985) {
   const sum = heights.reduce((a, b) => a + b, 0);
@@ -197,7 +380,7 @@ const BASE_FONT = { fontFamily: '"IBM Plex Sans", sans-serif', fontSize: "10.5pt
 // Misura i blocchi fuori schermo e disegna le pagine A4. pageClass: "a4-page" (schermo) o "a4-page-doc" (PDF)
 export function QuotePages({ quote, company, pageClass = "a4-page", onReady }) {
   const L = { ...DEFAULT_LAYOUT, ...(company?.templateLayout || {}) };
-  const B = buildBlocks(quote, company, L);
+  const B = (quoteStyle(quote) === "classico" ? buildBlocks : buildModern)(quote, company, L);
   const topRef = useRef(null);
   const footRef = useRef(null);
   const [plan, setPlan] = useState(null);

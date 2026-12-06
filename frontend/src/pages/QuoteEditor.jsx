@@ -223,12 +223,73 @@ function QuoteForm({ q, set, setItem, setQ }) {
           <Plus className="h-4 w-4" /> Aggiungi riga
         </button>
       </Box>
+      <QuoteExtra q={q} setQ={setQ} />
       <Box>
         <TextBlock label="Modalità di pagamento" v={q.paymentTerms} on={(v) => set("paymentTerms", v)} k="paymentTerms" rows={5} />
         <TextBlock label="Nota finale" v={q.footerNote} on={(v) => set("footerNote", v)} k="footerNote" rows={2} />
         <TextBlock label="Note" v={q.notes} on={(v) => set("notes", v)} k="notes" rows={3} />
       </Box>
     </div>
+  );
+}
+
+const TIPI = ["Serranda avvolgibile", "Porta sezionale", "Basculante", "Tapparella", "Cancello scorrevole", "Cancello a battente"];
+
+function QuoteExtra({ q, setQ }) {
+  const x = q.extra || {};
+  const ch = x.chiusura || {};
+  const setX = (k, v) => setQ((p) => ({ ...p, extra: { ...(p.extra || {}), [k]: v } }));
+  const setCh = (k, v) => setX("chiusura", { ...ch, [k]: v });
+  const inp = (label, v, on, testId, props = {}) => (
+    <div className="space-y-1">
+      <Label className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">{label}</Label>
+      <Input value={v || ""} onChange={(e) => on(e.target.value)} className="h-11 rounded-xl" data-testid={testId} {...props} />
+    </div>
+  );
+  const moderno = x.stile !== "classico";
+  const check = (label, k, testId) => (
+    <label className="flex items-center gap-2 text-sm text-stone-700">
+      <input type="checkbox" checked={x[k] !== false} onChange={(e) => setX(k, e.target.checked)} className="h-5 w-5 accent-[#0047AB]" data-testid={testId} />
+      {label}
+    </label>
+  );
+  return (
+    <Box>
+      <div className="flex items-center justify-between gap-2">
+        <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Stile del preventivo</div>
+        <div className="flex rounded-full border border-stone-200 bg-white p-0.5 text-xs font-semibold" data-testid="quote-style-toggle">
+          {[["moderno", "Moderno"], ["classico", "Classico"]].map(([v, l]) => (
+            <button key={v} type="button" onClick={() => setX("stile", v)} className={`rounded-full px-3 py-1.5 ${(moderno ? "moderno" : "classico") === v ? "bg-[#0047AB] text-white" : "text-stone-600"}`} data-testid={`quote-style-${v}`}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+      {moderno && (
+        <>
+          {inp("Validità offerta (giorni)", x.validita, (v) => setX("validita", v.replace(/\D/g, "")), "quote-extra-validita", { inputMode: "numeric", placeholder: "es. 30" })}
+          <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Garanzia e tempi (lascia vuoto per non mostrarli)</div>
+          <div className="grid grid-cols-2 gap-2">
+            {inp("Garanzia", x.garanzia, (v) => setX("garanzia", v), "quote-extra-garanzia", { placeholder: "es. 2 anni" })}
+            {inp("Consegna", x.consegna, (v) => setX("consegna", v), "quote-extra-consegna", { placeholder: "es. 15 giorni" })}
+            {inp("Installazione", x.installazione, (v) => setX("installazione", v), "quote-extra-installazione", { placeholder: "es. 1 giorno" })}
+            {inp("Incluso", x.incluso, (v) => setX("incluso", v), "quote-extra-incluso", { placeholder: "es. Certificazione CE" })}
+          </div>
+          <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Dati della chiusura</div>
+          <div className="grid grid-cols-2 gap-2">
+            {inp("Tipo", ch.tipo, (v) => setCh("tipo", v), "quote-extra-tipo", { list: "quote-tipi", placeholder: "Scegli o scrivi" })}
+            {inp("Misure", ch.misure, (v) => setCh("misure", v), "quote-extra-misure", { placeholder: "es. 300 × 250 cm" })}
+            {inp("Azionamento", ch.azionamento, (v) => setCh("azionamento", v), "quote-extra-azionamento", { placeholder: "es. Motorizzato 230 V" })}
+            {inp("Norme", ch.norme, (v) => setCh("norme", v), "quote-extra-norme", { placeholder: "es. UNI EN 13241" })}
+          </div>
+          <datalist id="quote-tipi">{TIPI.map((t) => <option key={t} value={t} />)}</datalist>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1">
+            {check("QR per confermare su WhatsApp", "qr", "quote-extra-qr")}
+            {check("Firme per accettazione", "firme", "quote-extra-firme")}
+          </div>
+        </>
+      )}
+    </Box>
   );
 }
 

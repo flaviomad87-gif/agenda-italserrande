@@ -44,6 +44,7 @@ class QuoteIn(BaseModel):
     paymentTerms: str = DEFAULT_PAYMENT
     footerNote: str = "Firma e timbro per accettazione."
     notes: str = ""
+    extra: dict = Field(default_factory=dict)
     client_id: Optional[str] = None
     source_id: Optional[str] = None
     createdAt: Optional[str] = None
