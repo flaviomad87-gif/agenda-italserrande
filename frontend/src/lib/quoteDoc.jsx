@@ -194,14 +194,15 @@ function vatGroups(q) {
 
 function buildModern(q, c, L) {
   const x = q.extra || {};
-  const logo = c.logoDataUrl || "/italserrande-logo.png";
+  const agenda = x.logo !== "preventivi";
+  const logo = agenda ? "/app-logo.jpg" : c.logoDataUrl || "/italserrande-logo.png";
   const valido = addDays(q.date, x.validita);
   const header = (
     <div>
       <div className="flex items-start justify-between gap-6">
-        <img src={logo} alt={c.name} className="w-auto object-contain" style={{ height: `${Math.max(L.logoHeightMm, 38)}mm`, maxWidth: "95mm" }} />
+        <img src={logo} alt={c.name} className="w-auto object-contain" style={agenda ? { height: "30mm", maxWidth: "88mm" } : { height: `${Math.max(L.logoHeightMm, 38)}mm`, maxWidth: "95mm" }} />
         <div className="text-right text-[8pt] leading-relaxed text-stone-600">
-          <div className="mb-[1.5mm] font-heading font-extrabold leading-none tracking-tight text-black" style={{ fontSize: "22pt" }}>{c.name}</div>
+          <div className="mb-[1.5mm] font-heading font-extrabold leading-none tracking-tight text-black" style={{ fontSize: agenda ? "15pt" : "22pt" }}>{c.name}</div>
           {c.address && <div>{c.address}</div>}
           {(c.vat || c.fiscalCode) && <div>{c.vat && `P.IVA ${c.vat}`}{c.vat && c.fiscalCode && c.fiscalCode !== c.vat && ` · C.F. ${c.fiscalCode}`}</div>}
           {c.reaNumber && <div>C.C.I.A.A. {c.reaNumber}{c.shareCapital && ` · Cap. Soc. ${c.shareCapital}`}</div>}
@@ -417,7 +418,10 @@ export function QuotePages({ quote, company, pageClass = "a4-page", onReady }) {
         const scaled = plan?.mode === "scaled";
         return (
           <div className={pageClass} key={i} data-testid={`quote-a4-page-${i + 1}`}>
-            <div className="a4-page-content">
+            {quoteStyle(quote) === "moderno" && quote.extra?.filigrana !== false && (
+              <img src="/app-logo.jpg" alt="" aria-hidden="true" data-testid={`quote-watermark-${i + 1}`} style={{ position: "absolute", left: "50%", top: "50%", width: "165mm", transform: "translate(-50%, -50%) rotate(-18deg)", opacity: 0.06, pointerEvents: "none", zIndex: 0 }} />
+            )}
+            <div className="a4-page-content" style={{ zIndex: 1 }}>
               {scaled ? (
                 <div style={{ transform: `scale(${plan.scale})`, transformOrigin: "top left", width: `${100 / plan.scale}%`, height: `${100 / plan.scale}%`, flexShrink: 0, display: "flex", flexDirection: "column" }}>
                   <div className="a4-page-top">{render(blocks)}</div>

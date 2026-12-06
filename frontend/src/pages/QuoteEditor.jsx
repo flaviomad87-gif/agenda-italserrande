@@ -283,7 +283,18 @@ function QuoteExtra({ q, setQ }) {
             {inp("Norme", ch.norme, (v) => setCh("norme", v), "quote-extra-norme", { placeholder: "es. UNI EN 13241" })}
           </div>
           <datalist id="quote-tipi">{TIPI.map((t) => <option key={t} value={t} />)}</datalist>
+          <div className="flex items-center justify-between gap-2 pt-1">
+            <div className="text-[11px] font-semibold uppercase tracking-widest text-stone-500">Logo</div>
+            <div className="flex rounded-full border border-stone-200 bg-white p-0.5 text-xs font-semibold" data-testid="quote-logo-toggle">
+              {[["agenda", "Agenda"], ["preventivi", "Preventivi"]].map(([v, l]) => (
+                <button key={v} type="button" onClick={() => setX("logo", v)} className={`rounded-full px-3 py-1.5 ${(x.logo === "preventivi" ? "preventivi" : "agenda") === v ? "bg-[#0047AB] text-white" : "text-stone-600"}`} data-testid={`quote-logo-${v}`}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1">
+            {check("Logo leggero sullo sfondo", "filigrana", "quote-extra-filigrana")}
             {check("QR per confermare su WhatsApp", "qr", "quote-extra-qr")}
             {check("Firme per accettazione", "firme", "quote-extra-firme")}
           </div>
