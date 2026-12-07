@@ -183,15 +183,6 @@ function QrConferma({ q, c }) {
   return src ? <img src={src} alt="QR conferma" style={{ width: "22mm", height: "22mm" }} /> : <div style={{ width: "22mm", height: "22mm" }} />;
 }
 
-function vatGroups(q) {
-  const g = {};
-  (q.lineItems || []).forEach((li) => {
-    const r = toNum(li.vatRate);
-    g[r] = (g[r] || 0) + (toNum(li.amount) * r) / 100;
-  });
-  return Object.entries(g).filter(([r]) => Number(r) > 0);
-}
-
 function buildModern(q, c, L) {
   const x = q.extra || {};
   const agenda = x.logo !== "preventivi";
@@ -247,12 +238,11 @@ function buildModern(q, c, L) {
       ))}
     </div>
   ) : null;
-  const MG = "grid grid-cols-[1fr_100px_50px] gap-x-3";
+  const MG = "grid grid-cols-[1fr_110px] gap-x-3";
   const th = (
     <div className={`${MG} border-b border-stone-200 py-[2mm] ${lab} text-stone-500`}>
       <div>Descrizione</div>
       <div className="text-right">Importo</div>
-      <div className="text-right">IVA</div>
     </div>
   );
   const items = (q.lineItems || []).flatMap((li, idx) => {
@@ -272,25 +262,19 @@ function buildModern(q, c, L) {
               ))}
             </div>
             <div className="text-right font-mono text-black">{first ? `€ ${money(li.amount)}` : ""}</div>
-            <div className="text-right text-black">{first ? `${toNum(li.vatRate)}%` : ""}</div>
           </div>
         ),
       };
     });
   });
   const imp = quoteTotal(q);
-  const ivas = vatGroups(q);
-  const totale = imp + ivas.reduce((s, [, v]) => s + v, 0);
   const totals = (
-    <div className="ml-auto w-[88mm] rounded-[4mm] px-[6mm] py-[4mm] text-white" style={{ background: BLU }}>
-      <div className="flex justify-between text-[9pt] opacity-90"><span>Imponibile</span><span className="font-mono">€ {money(imp)}</span></div>
-      {ivas.map(([r, v]) => (
-        <div key={r} className="mt-[1mm] flex justify-between text-[9pt] opacity-90"><span>IVA {r}%</span><span className="font-mono">€ {money(v)}</span></div>
-      ))}
-      <div className="mt-[2.5mm] flex items-baseline justify-between border-t border-white/30 pt-[2.5mm]">
+    <div className="ml-auto w-[88mm] rounded-[4mm] px-[6mm] py-[4mm] text-white" style={{ background: BLU }} data-testid="quote-modern-total">
+      <div className="flex items-baseline justify-between">
         <span className="text-[10pt]">Totale</span>
-        <b className="font-mono" style={{ fontSize: "19pt" }}>€ {money(totale)}</b>
+        <b className="font-mono" style={{ fontSize: "19pt" }}>€ {money(imp)}</b>
       </div>
+      <div className="mt-[1mm] text-right text-[9pt] font-bold tracking-[0.12em]">IVA ESCLUSA</div>
     </div>
   );
   const chips = [["Garanzia parti elettroniche", x.garanzia], ["Consegna", x.consegna], ["Installazione", x.installazione], ["Incluso", x.incluso]].filter(([, v]) => v);
