@@ -16,6 +16,50 @@ const loadImg = (src) =>
     im.src = src;
   });
 
+const LOGO_R = 1304 / 484;
+
+// Logo a colori convertito per stampa termica alla risoluzione esatta: scritte nere piene, cancello retinato leggero
+async function logoTermico(wmm, k) {
+  const im = await loadImg("/logo-hd.jpg");
+  const w = Math.max(8, Math.round(wmm * k));
+  const h = Math.round(w / LOGO_R);
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const x = c.getContext("2d");
+  x.imageSmoothingQuality = "high";
+  x.drawImage(im, 0, 0, w, h);
+  const id = x.getImageData(0, 0, w, h);
+  const p = id.data;
+  for (let i = 0; i < p.length; i += 4) {
+    const g = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2];
+    const px = (i / 4) % w;
+    const py = Math.floor(i / 4 / w);
+    const v = g < 85 ? 0 : g < 185 && (px + py) % 3 === 0 ? 0 : 255;
+    p[i] = p[i + 1] = p[i + 2] = v;
+    p[i + 3] = 255;
+  }
+  x.putImageData(id, 0, 0);
+  return c;
+}
+
+// Testo più marcato per la stampa termica: riempimento + contorno
+function marcato(ctx) {
+  const fill = ctx.fillText.bind(ctx);
+  ctx.fillText = (t, x, y, ...r) => {
+    fill(t, x, y, ...r);
+    if (ctx.globalAlpha === 0) return;
+    const size = parseFloat(/([\d.]+)px/.exec(ctx.font)?.[1] || "3");
+    const lw = ctx.lineWidth;
+    const lj = ctx.lineJoin;
+    ctx.lineWidth = size * 0.07;
+    ctx.lineJoin = "round";
+    ctx.strokeText(t, x, y, ...r);
+    ctx.lineWidth = lw;
+    ctx.lineJoin = lj;
+  };
+}
+
 function ceMark(ctx, x, y, h) {
   const r = h / 2;
   ctx.lineWidth = h * 0.13;
@@ -58,6 +102,7 @@ async function renderLabel(d, formato, dpi) {
   ctx.fillStyle = "#000";
   ctx.strokeStyle = "#000";
   ctx.imageSmoothingEnabled = false;
+  marcato(ctx);
 
   ctx.lineWidth = 0.5;
   ctx.beginPath();
@@ -69,16 +114,13 @@ async function renderLabel(d, formato, dpi) {
   const right = hasQr ? wmm - qrSize - 7 : wmm - 22;
   const font = (mm, bold = true) => (ctx.font = `${bold ? "bold " : ""}${mm}px Arial, Helvetica, sans-serif`);
 
-  const logo = await loadImg("/doc-logo.jpg");
-  const lh = 10.5;
-  const lw = (logo.width / logo.height) * lh;
-  ctx.drawImage(logo, 4, 2.6, lw, lh);
+  const lw = Math.min(31, (right - 4) * 0.58);
+  const lh = lw / LOGO_R;
+  ctx.drawImage(await logoTermico(lw * sc, k), 4, 2.4 + (11 - lh) / 2, lw, lh);
   const tx = 4 + lw + 2;
-  font(4.4);
-  ctx.fillText("Italserrande S.r.l.", tx, 7.6);
-  font(2, false);
-  ctx.fillText(fit(ctx, "Roma (RM)", right - tx), tx, 10.4);
-  ctx.fillText(fit(ctx, "Tel. 06-6240259 - italserrande@libero.it", right - tx), tx, 12.6);
+  const tel = `Tel. ${d.telefono || "337 743730"}`;
+  const fsT = grande(ctx, tel, right - tx, 3.6);
+  ctx.fillText(tel, tx, 7.9 + fsT * 0.35);
   ctx.lineWidth = 0.3;
   ctx.beginPath();
   ctx.moveTo(4, 14.4);
@@ -108,7 +150,7 @@ async function renderLabel(d, formato, dpi) {
     const qc = document.createElement("canvas");
     await QRCode.toCanvas(qc, `${window.location.origin}/impianto/${d.public_token}`, { margin: 0, width: Math.round(qrSize * k * sc) });
     ctx.drawImage(qc, qx, 3.5, qrSize, qrSize);
-    font(1.9, false);
+    font(1.9);
     ctx.textAlign = "center";
     ctx.fillText("Inquadra per assistenza", qx + qrSize / 2, qrSize + 6.2);
     ctx.fillText("e manutenzione", qx + qrSize / 2, qrSize + 8.4);
@@ -155,6 +197,7 @@ async function renderChiamata(d, formato, dpi) {
   ctx.fillStyle = "#000";
   ctx.strokeStyle = "#000";
   ctx.imageSmoothingEnabled = false;
+  marcato(ctx);
   const m = Math.max(2.5, Math.min(w, h) * 0.05);
   ctx.lineWidth = Math.max(0.4, Math.min(w, h) * 0.008);
   ctx.beginPath();
@@ -163,7 +206,6 @@ async function renderChiamata(d, formato, dpi) {
 
   const [tel, , vis] = NUMERI.find(([n]) => n === d.numero) || NUMERI[0];
   const QRCode = (await import("qrcode")).default;
-  const logo = await loadImg("/doc-logo.jpg");
   const qrImg = async (size) => {
     const qc = document.createElement("canvas");
     await QRCode.toCanvas(qc, `tel:+39${tel}`, { margin: 0, width: Math.round(size * k), errorCorrectionLevel: "M" });
@@ -173,10 +215,8 @@ async function renderChiamata(d, formato, dpi) {
     ctx.textAlign = "center";
     let y = top;
     const lh = Math.min(maxW * 0.16, size);
-    const fs1 = grande(ctx, "Italserrande S.r.l.", maxW, lh * 0.62);
-    ctx.fillText("Italserrande S.r.l.", cx, (y += fs1));
-    const fs2 = grande(ctx, "ASSISTENZA E GUASTI", maxW, lh * 0.42);
-    ctx.fillText("ASSISTENZA E GUASTI", cx, (y += fs2 * 1.5));
+    const fs2 = grande(ctx, "ASSISTENZA E GUASTI", maxW, lh * 0.48);
+    ctx.fillText("ASSISTENZA E GUASTI", cx, (y += fs2 * 1.2));
     y += lh * 0.25;
     const ic = lh * 0.9;
     const fs3 = grande(ctx, vis, maxW - ic - 1.5, lh * 1.05);
@@ -185,7 +225,7 @@ async function renderChiamata(d, formato, dpi) {
     ctx.textAlign = "left";
     ctx.fillText(vis, cx - (tw + ic + 1.5) / 2 + ic + 1.5, (y += fs3));
     ctx.textAlign = "center";
-    const fs4 = grande(ctx, "Inquadra il QR per chiamare", maxW, lh * 0.36, false);
+    const fs4 = grande(ctx, "Inquadra il QR per chiamare", maxW, lh * 0.4);
     ctx.fillText("Inquadra il QR per chiamare", cx, (y += fs4 * 1.9));
     ctx.textAlign = "left";
     return y;
@@ -196,9 +236,10 @@ async function renderChiamata(d, formato, dpi) {
     ctx.drawImage(await qrImg(q), m, (h - q) / 2, q, q);
     const x0 = m * 2 + q;
     const maxW = w - x0 - m;
-    const lh = Math.min(h * 0.28, maxW * 0.32);
-    const lw = (logo.width / logo.height) * lh;
-    const size = (h - lh - 2 * m) / 3.6;
+    const lw = maxW;
+    const lh = lw / LOGO_R;
+    const logo = await logoTermico(lw, k);
+    const size = (h - lh - 2 * m) / 3.2;
     ctx.save();
     ctx.globalAlpha = 0;
     const alto = lh + 0.5 + testo(0, 0, maxW, size);
@@ -208,9 +249,9 @@ async function renderChiamata(d, formato, dpi) {
     testo(x0 + maxW / 2, top + lh + 0.5, maxW, size);
   } else {
     const maxW = w - 2 * m;
-    const lh = h * 0.12;
-    const lw = (logo.width / logo.height) * lh;
-    ctx.drawImage(logo, (w - lw) / 2, m, lw, lh);
+    const lw = Math.min(maxW, (h * 0.16) * LOGO_R);
+    const lh = lw / LOGO_R;
+    ctx.drawImage(await logoTermico(lw, k), (w - lw) / 2, m, lw, lh);
     const fondo = h * 0.36;
     const q = Math.min(maxW * 0.85, h - lh - fondo - 2 * m);
     ctx.drawImage(await qrImg(q), (w - q) / 2, m + lh + 1.5, q, q);
