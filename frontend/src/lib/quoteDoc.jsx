@@ -258,7 +258,7 @@ function buildModern(q, c, L) {
           <div className={`${MG} ${first ? "pt-[3mm]" : ""} ${last ? "border-b border-stone-100 pb-[3mm]" : ""}`}>
             <div className="min-w-0 break-words [overflow-wrap:anywhere]">
               {cl.map((l, k) => (
-                <div key={k} className={first && k === 0 ? "font-semibold text-black" : "text-[9.5pt] text-stone-600"}>{l.trim() ? l : "\u00a0"}</div>
+                <div key={k} className="text-black">{l.trim() ? l : "\u00a0"}</div>
               ))}
             </div>
             <div className="text-right font-mono text-black">{first ? `€ ${money(li.amount)}` : ""}</div>
@@ -370,7 +370,8 @@ const BASE_FONT = { fontFamily: '"IBM Plex Sans", sans-serif', fontSize: "10.5pt
 // Misura i blocchi fuori schermo e disegna le pagine A4. pageClass: "a4-page" (schermo) o "a4-page-doc" (PDF)
 export function QuotePages({ quote, company, pageClass = "a4-page", onReady }) {
   const L = { ...DEFAULT_LAYOUT, ...(company?.templateLayout || {}) };
-  const B = (quoteStyle(quote) === "classico" ? buildBlocks : buildModern)(quote, company, L);
+  const co = { ...company, address: /castino/i.test(company?.address || "") ? "Roma (RM)" : company?.address };
+  const B = (quoteStyle(quote) === "classico" ? buildBlocks : buildModern)(quote, co, L);
   const topRef = useRef(null);
   const footRef = useRef(null);
   const [plan, setPlan] = useState(null);
