@@ -420,7 +420,7 @@ export default function ClientFormDialog({ open, onOpenChange, date, initial, on
             </div>
           </div>
 
-          <JobPhotos clientId={editing ? initial.id : draftId} />
+          <JobPhotos clientId={editing ? initial.id : draftId} shareName={`foto-${(form.name || "lavoro").trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "lavoro"}`} />
 
           <div>
             <Label className="text-xs font-semibold uppercase tracking-widest text-stone-500">Note</Label>
