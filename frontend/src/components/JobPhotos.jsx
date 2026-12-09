@@ -127,7 +127,7 @@ export default function JobPhotos({ clientId, shareName = "foto-lavoro", title =
   return (
     <div className="space-y-2" data-testid="job-photos-section">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-widest text-stone-500">{title}</span>
+        <span className="min-w-0 text-xs font-semibold uppercase tracking-wider text-stone-500">{title}</span>
         <div className="flex gap-1.5">
           {photos.length > 0 && <PickButton icon={Share2} label="Invia" onClick={() => setSel(sel ? null : photos.map((p) => p.id))} testId="job-photos-send-button" />}
           <PickButton icon={Camera} label="Scatta" onClick={() => cameraRef.current?.click()} testId="job-photos-camera-button" />
@@ -139,10 +139,10 @@ export default function JobPhotos({ clientId, shareName = "foto-lavoro", title =
 
       {sel && (
         <div className="flex items-center justify-between gap-2 rounded-xl bg-[#EAF3EF] px-3 py-2 text-xs" data-testid="job-photos-select-bar">
-          <span className="font-semibold text-stone-700">Tocca le foto da inviare · {sel.length} scelte</span>
+          <span className="font-semibold text-stone-700">Scegli le foto · {sel.length}</span>
           <div className="flex gap-1.5">
             <button type="button" onClick={() => setSel(null)} className="rounded-lg px-2 py-1.5 font-semibold text-stone-600" data-testid="job-photos-select-cancel">Annulla</button>
-            <button type="button" disabled={!sel.length} onClick={() => { sendPhotos(sel, shareName); setSel(null); }} className="inline-flex items-center gap-1 rounded-lg bg-[#4A5D23] px-3 py-1.5 font-semibold text-white disabled:opacity-50" data-testid="job-photos-select-send">
+            <button type="button" disabled={!sel.length} onClick={() => { sendPhotos(sel, shareName); setSel(null); }} className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg bg-[#4A5D23] px-3 py-1.5 font-semibold text-white disabled:opacity-50" data-testid="job-photos-select-send">
               <Share2 className="h-3.5 w-3.5" /> Invia {sel.length}
             </button>
           </div>
@@ -195,7 +195,7 @@ function PickButton({ icon: Icon, label, onClick, testId }) {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex h-9 items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-50"
+      className="inline-flex h-9 items-center gap-1 whitespace-nowrap rounded-lg border border-stone-300 bg-white px-2 text-xs font-semibold text-stone-700 transition-colors hover:bg-stone-50"
       data-testid={testId}
     >
       <Icon className="h-3.5 w-3.5" /> {label}

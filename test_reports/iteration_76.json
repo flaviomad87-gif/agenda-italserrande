@@ -1,0 +1,25 @@
+{
+  "summary": "Frontend-only test of the JobPhotos 'Invia' feature in the ClientFormDialog job card, run at localhost:3000 with an ephemeral Firebase user, on mobile 390x844 and desktop 1920x1080. Result: 53 of 53 checks passed (/app/tests/iter76_photo_send_ui.py). navigator.share and canShare were mocked on Navigator.prototype. Checked: (1) 'Invia' is hidden when the job has 0 photos and shows after uploading 3 JPEGs through job-photos-gallery-input. Photos uploaded in the same session could be sent right away. (2) Selection mode: the select bar reads 'Tocca le foto da inviare · 3 scelte' and all photos start selected, each with a check mark and ring. Tapping a photo removes it from the selection: the count goes to 2, the photo dims (opacity-50) and the viewer does not open. Tapping it again adds it back. With 0 photos selected, 'Invia 0' is disabled. 'Annulla' exits, and after that tapping a photo opens the viewer again. (3) 'Invia 2' calls navigator.share once with 2 Files named foto-test-mario-rossi-1.jpg and -2.jpg, type image/jpeg. The select bar closes afterwards. (4) Viewer: job-photo-send sits next to the bin on the same row with no overlap. It shares only that one photo and the viewer stays open. The arrows, counter and close button still work. (5) Fallback when canShare is false: 3 download events with the correct names and the toast '3 foto scaricate'; share is not called. (6) Desktop run in a new browser session: photos already on the job load and can be sent once the thumbnails have loaded (files come from the server blob, type image/jpeg). Deleting through the viewer removes the photo and the change is saved (API count 3 -> 2). No page errors. PraticaForm and VerificaDialog use the same component but were NOT tested through the UI. They use the default shareName 'foto-lavoro'.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "JobPhotos header/select bar on mobile 390px", "issues": ["With 3 buttons (Invia, Scatta, Galleria), the title 'FOTO DEL LUOGO' wraps onto 2 lines.", "In the select bar, the text 'Tocca le foto da inviare · 3 scelte' wraps, and the 'Invia 3' button wraps onto 2 lines ('Invia' / '3'). Add whitespace-nowrap to the button and/or shorten the label."]}
+    ]
+  },
+  "test_report_links": ["/app/tests/iter76_photo_send_ui.py"],
+  "action_items": ["Optional cosmetic fix: whitespace-nowrap on job-photos-select-send and the PickButton labels at 390px."],
+  "critical_code_review_comments": [
+    "shareName slug strips accented letters: 'Niccolò' becomes 'niccol' because of /[^a-z0-9]+/. Consider .normalize('NFD').replace(/[\\u0300-\\u036f]/g,'') before the slug.",
+    "PraticaForm and VerificaDialog do not pass shareName, so their files are named foto-lavoro-N.jpg. Consider passing the client or pratica name.",
+    "sendPhotos silently skips selected photos whose blob is not cached yet: it sends only the loaded ones and numbers them by the filtered index. It only shows an error when none are loaded. Consider a toast that says how many were skipped.",
+    "The download fallback triggers several a.click() in a row. Some desktop browsers ask permission or block multiple downloads. It worked in Chromium headless."
+  ],
+  "updated_files": ["/app/tests/iter76_photo_send_ui.py (new)"],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "1 ephemeral Firebase user, 1 client TEST_Mario Rossi (today) and 3 JPEG photos. All photos and the client were deleted by id at the end; 0 photos left.",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Run with `python3 /app/tests/iter76_photo_send_ui.py`. It uses an init script that mocks Navigator.prototype.canShare/share (window.__shareMode = 'share'|'none', calls recorded in window.__shared). The job card is opened from /agenda through client-card-{id}. Thumbnails are job-photo-thumb-{id}. Viewer buttons: job-photo-send, job-photo-delete, job-photo-prev/next/close/counter."
+}
