@@ -364,7 +364,7 @@ export function documentoFileName(d) {
 export async function sharePdf(blob, fileName, title) {
   const file = new File([blob], fileName, { type: "application/pdf" });
   if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
-    await navigator.share({ files: [file], title });
+    await navigator.share({ files: [file] });
     return "shared";
   }
   const url = URL.createObjectURL(blob);

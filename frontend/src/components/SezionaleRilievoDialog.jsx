@@ -76,7 +76,7 @@ export default function SezionaleRilievoDialog({ open, onOpenChange, rilievo, de
       const fileName = rilievoFileName(form);
       const file = new File([pdfBlob], fileName, { type: "application/pdf" });
       if (navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: "Modulo rilievi" });
+        await navigator.share({ files: [file] });
       } else {
         const url = URL.createObjectURL(pdfBlob);
         const a = document.createElement("a");

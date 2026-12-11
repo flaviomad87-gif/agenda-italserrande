@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowLeft, Plus, Trash2, Save, Share2, Loader2, Eye, PenLine, CalendarPlus, CheckCircle2, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Save, Share2, Download, Loader2, Eye, PenLine, CalendarPlus, CheckCircle2, ZoomIn, ZoomOut } from "lucide-react";
 import { api } from "../lib/api";
 import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
@@ -64,15 +64,16 @@ export default function QuoteEditor() {
     }
   };
 
-  const sharePdf = async () => {
+  const sharePdf = async (scarica = false) => {
     const saved = await save(true);
     if (!saved) return;
-    setBusy("pdf");
+    setBusy(scarica ? "dl" : "pdf");
     try {
       const blob = await buildQuotePdf(saved, company);
       const file = new File([blob], quoteFileName(saved), { type: "application/pdf" });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: `Preventivo ${saved.number}` });
+      if (!scarica && navigator.canShare?.({ files: [file] })) {
+        // solo il file: alcune app email (es. Libero Mail) perdono l'allegato se si passa anche il titolo
+        await navigator.share({ files: [file] });
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -80,6 +81,7 @@ export default function QuoteEditor() {
         a.download = file.name;
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
+        toast.success("PDF scaricato: lo trovi in Download, allegalo dalla tua app email");
       }
       if (saved.status === "draft") {
         const res = await api.put(`/quotes/${id}`, { ...saved, status: "sent" });
@@ -144,15 +146,16 @@ export default function QuoteEditor() {
         <ScaledPreview quote={clean()} company={company} />
       )}
 
-      <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 border-t border-stone-200 bg-white/95 px-3 py-2 backdrop-blur md:bottom-0 md:left-64">
-        <div className="mx-auto flex max-w-3xl items-center justify-end gap-1.5">
+      <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 border-t border-stone-200 bg-white/95 px-2 py-2 backdrop-blur md:bottom-0 md:left-64">
+        <div className="mx-auto flex max-w-3xl items-center justify-end gap-1">
           <ActBtn onClick={remove} cls="text-red-600 hover:bg-red-50" icon={Trash2} label="" testId="quote-delete" />
           {linked ? (
             <span className="inline-flex h-11 items-center gap-1 px-2 text-xs font-semibold text-emerald-700" data-testid="quote-linked"><CheckCircle2 className="h-4 w-4" /> In agenda</span>
           ) : (
             <ActBtn onClick={async () => (await save(true)) && setJobOpen(true)} cls="border border-stone-300 text-stone-700 hover:bg-stone-50" icon={CalendarPlus} label="Lavoro" testId="quote-create-job" />
           )}
-          <ActBtn onClick={sharePdf} busy={busy === "pdf"} cls="bg-[#B8683D] text-white hover:bg-[#9F5630]" icon={Share2} label="Invia PDF" testId="quote-share-pdf" />
+          <ActBtn onClick={() => sharePdf(true)} busy={busy === "dl"} cls="border border-stone-300 text-stone-700 hover:bg-stone-50" icon={Download} label={<span className="hidden sm:inline">Scarica</span>} testId="quote-download-pdf" />
+          <ActBtn onClick={() => sharePdf()} busy={busy === "pdf"} cls="bg-[#B8683D] text-white hover:bg-[#9F5630]" icon={Share2} label="Invia PDF" testId="quote-share-pdf" />
           <ActBtn onClick={() => save()} busy={busy === "save"} cls="bg-[#4A5D23] text-white hover:bg-[#3C4C1C]" icon={Save} label="Salva" testId="quote-save" />
         </div>
       </div>
@@ -389,7 +392,7 @@ function TabBtn({ on, onClick, icon: Icon, label, testId }) {
 
 function ActBtn({ onClick, busy, cls, icon: Icon, label, testId }) {
   return (
-    <button type="button" onClick={onClick} disabled={!!busy} className={`inline-flex h-11 shrink-0 items-center gap-1 rounded-xl px-2.5 text-sm font-semibold transition-colors disabled:opacity-60 ${cls}`} data-testid={testId}>
+    <button type="button" onClick={onClick} disabled={!!busy} className={`inline-flex h-11 shrink-0 items-center gap-1 rounded-xl px-2 text-sm font-semibold transition-colors disabled:opacity-60 ${cls}`} data-testid={testId}>
       {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Icon className="h-4 w-4" />} {label}
     </button>
   );
